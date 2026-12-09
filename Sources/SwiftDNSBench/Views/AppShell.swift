@@ -135,6 +135,8 @@ private struct ScreenContent: View {
                 BenchmarkScreen(show: { screen = $0 })
             } else if screen == .servers {
                 ServersScreen()
+            } else if screen == .history {
+                HistoryScreen(show: { screen = $0 })
             } else {
                 Text(screen.title)
                     .appFont(.display)

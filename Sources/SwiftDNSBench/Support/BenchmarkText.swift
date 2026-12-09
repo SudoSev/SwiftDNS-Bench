@@ -3,6 +3,9 @@ import Foundation
 enum Format {
     static func ms(_ value: Double) -> String { String(format: "%.1f", value) }
 
+    /// Whole milliseconds, for tight grids.
+    static func ms0(_ value: Double) -> String { String(format: "%.0f", value) }
+
     /// "100%", and one decimal below 99.95% so a few lost lookups never show as 100.
     static func answered(_ rate: Double) -> String {
         let percent = rate * 100

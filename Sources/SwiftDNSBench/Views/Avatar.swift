@@ -15,3 +15,11 @@ struct Avatar: View {
             .accessibilityHidden(true)
     }
 }
+
+extension ServerResult {
+    /// What the avatar takes its initials from.
+    var avatarName: String { provider.isEmpty ? name : provider }
+
+    /// The avatar and provider colour, with the app's neutral grey for servers without one.
+    var color: Color { Color(hex: colorHex ?? "#636366") }
+}

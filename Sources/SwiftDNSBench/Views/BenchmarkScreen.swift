@@ -299,11 +299,14 @@ private struct RunningView: View {
 // MARK: Finished
 
 enum ResultsTab: CaseIterable {
-    case leaderboard
+    case leaderboard, charts, websites, compare
 
     var title: String {
         switch self {
         case .leaderboard: "Leaderboard"
+        case .charts: "Charts"
+        case .websites: "Websites"
+        case .compare: "Compare"
         }
     }
 }
@@ -314,6 +317,8 @@ private struct ResultsView: View {
     @Environment(DNSBenchmarkEngine.self) private var engine
     @Environment(\.textScale) private var scale
     @State private var tab = ResultsTab.leaderboard
+    /// Nil means the suggested servers; kept here so switching tabs keeps the choice.
+    @State private var compareChoice: CompareChoice?
     @State private var copied = false
 
     var body: some View {
@@ -322,8 +327,12 @@ private struct ResultsView: View {
             tabBar
             switch tab {
             case .leaderboard: LeaderboardView(run: run)
+            case .charts: ChartsView(run: run)
+            case .websites: HeatmapView(run: run)
+            case .compare: CompareView(run: run, choice: $compareChoice)
             }
         }
+        .onChange(of: run.id) { compareChoice = nil }
     }
 
     private var hero: some View {
