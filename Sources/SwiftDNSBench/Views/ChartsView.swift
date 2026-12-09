@@ -49,7 +49,7 @@ private struct ChartCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(title).appFont(.lede).fontWeight(.semibold)
+            Text(title).appFont(.lede).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,6 +83,8 @@ private struct ScoreChart: View {
             BarMark(x: .value("Score", min(result.score, cap)), y: .value("Server", labels[result]))
                 .foregroundStyle(result.color)
                 .cornerRadius(4)
+                .accessibilityLabel(labels[result])
+                .accessibilityValue("\(Format.ms(result.score)) ms")
                 .annotation(position: capped ? .overlay : .trailing, alignment: capped ? .trailing : .leading, spacing: 6) {
                     Text("\(Format.ms(result.score)) ms")
                         .font(.system(size: 12 * scale, weight: capped ? .semibold : .regular).monospacedDigit())
@@ -92,6 +94,7 @@ private struct ScoreChart: View {
         }
         .chartXScale(domain: 0...cap)
         .chartXAxisLabel("ms")
+        .accessibilityLabel("Score by server in milliseconds, shorter is faster")
         .serverAxis(scale: scale)
         .serverRows(results.count, scale: scale)
     }
@@ -111,12 +114,16 @@ private struct ConsistencyChart: View {
             RuleMark(xStart: .value("Median", min(stats.median, cap)), xEnd: .value("95th percentile", min(stats.p95, cap)), y: .value("Server", labels[result]))
                 .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                 .foregroundStyle(result.color.opacity(0.5))
+                .accessibilityHidden(true)
             PointMark(x: .value("Median", min(stats.median, cap)), y: .value("Server", labels[result]))
                 .foregroundStyle(result.color)
                 .symbolSize(70)
+                .accessibilityLabel(labels[result])
+                .accessibilityValue("Median \(Format.ms(stats.median)) ms, 95th percentile \(Format.ms(stats.p95)) ms")
         }
         .chartXScale(domain: 0...cap)
         .chartXAxisLabel("ms")
+        .accessibilityLabel("Median and 95th percentile answer time by server, in milliseconds")
         .serverAxis(scale: scale)
         .serverRows(results.count, scale: scale)
     }
@@ -146,11 +153,14 @@ private struct RoundChart: View {
                 .foregroundStyle(by: .value("Server", point.label))
                 .symbol(by: .value("Server", point.label)) // providers share colours, so shapes tell them apart
                 .symbolSize(30)
+                .accessibilityLabel(point.label)
+                .accessibilityValue("Round \(point.round), \(Format.ms(point.mean)) ms")
         }
         .chartForegroundStyleScale(domain: results.map { labels[$0] }, range: results.map(\.color))
         .chartXAxisLabel("Round")
         .chartYAxisLabel("ms")
         .chartLegend(position: .bottom, alignment: .leading)
+        .accessibilityLabel("Mean answer time per round for the fastest servers, in milliseconds")
         .frame(height: 240 * scale)
     }
 }
@@ -165,6 +175,8 @@ private struct AnsweredChart: View {
             BarMark(x: .value("Answered", result.successRate * 100), y: .value("Server", labels[result]))
                 .foregroundStyle(result.color)
                 .cornerRadius(4)
+                .accessibilityLabel(labels[result])
+                .accessibilityValue(Format.answered(result.successRate))
                 .annotation(position: .trailing, spacing: 6) {
                     Text(Format.answered(result.successRate))
                         .font(.system(size: 12 * scale).monospacedDigit())
@@ -173,6 +185,7 @@ private struct AnsweredChart: View {
         }
         .chartXScale(domain: 0...100)
         .chartXAxisLabel("% of lookups answered")
+        .accessibilityLabel("Share of lookups answered by server")
         .serverAxis(scale: scale)
         .serverRows(results.count, scale: scale)
     }

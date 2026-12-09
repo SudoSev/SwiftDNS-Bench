@@ -40,7 +40,7 @@ struct TestIdleView<Chips: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(title).appFont(.display)
+            Text(title).appFont(.display).accessibilityAddTraits(.isHeader)
             Text(lede).appFont(.lede).padding(.top, 10)
             Button(action: start) {
                 HStack(spacing: 12) {
@@ -97,7 +97,7 @@ struct EditChip: View {
     let edit: () -> Void
 
     var body: some View {
-        IdleChip { Text(title); Spacer(); Button("Edit", action: edit).buttonStyle(.link) }
+        IdleChip { Text(title); Spacer(); Button("Edit", action: edit).buttonStyle(.link).accessibilityLabel("Edit \(title)") }
     }
 }
 
@@ -129,6 +129,7 @@ struct Hero<Trailing: View>: View {
                 }
                 Text(line)
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             trailing
         }
@@ -252,6 +253,7 @@ struct ProgressBand<Header: View>: View {
                     .monospacedDigit()
                 ProgressView(value: fraction).progressViewStyle(.linear)
                     .id(engine.phase) // a new bar per step, so it doesn't animate back down from 100%
+                    .accessibilityLabel("Progress")
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(timing(at: context.date)).appFont(.lede).monospacedDigit()
                 }
@@ -305,9 +307,12 @@ struct ResultTabBar<Tab: ResultTab, Trailing: View>: View {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Results view")
             Spacer()
             trailing
         }
+        .accessibilityElement(children: .contain)
         .padding(.horizontal, 28)
         .padding(.top, 14)
         .background(alignment: .bottom) { Divider().padding(.horizontal, 28) }

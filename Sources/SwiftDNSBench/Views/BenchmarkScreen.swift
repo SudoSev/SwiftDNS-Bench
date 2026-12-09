@@ -89,9 +89,9 @@ private struct SavedResults: View {
         if let best = speeds.values.min(by: { $0.average < $1.average }) {
             let system = library.servers.first(where: \.isSystem).flatMap { speeds[$0.id] }
             VStack(alignment: .leading, spacing: 0) {
-                Text("Best DNS server").fontWeight(.semibold).foregroundStyle(.primary)
+                Text("Best DNS server").fontWeight(.semibold).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
                 bestCard(best, system: system).padding(.top, 10)
-                Text("Recent results").fontWeight(.semibold).foregroundStyle(.primary).padding(.top, 28)
+                Text("Recent results").fontWeight(.semibold).foregroundStyle(.primary).accessibilityAddTraits(.isHeader).padding(.top, 28)
                 Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 0) {
                     ForEach(Array(recent)) { run in
                         Divider()
@@ -110,21 +110,24 @@ private struct SavedResults: View {
     private func bestCard(_ best: ServerSpeed, system: ServerSpeed?) -> some View {
         let server = best.latest
         return HStack(spacing: 16) {
-            Avatar(name: server.avatarName, colorHex: server.colorHex, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(server.name).appFont(.lede).fontWeight(.semibold).lineLimit(1)
-                Text(server.shortAddress).appFont(.mono).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-            }
-            Spacer(minLength: 12)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(Format.ms(best.average)) ms average across \(Self.count(best.tests, "test"))")
-                if let line = WinnerText.bestLine(best: best, system: system) {
-                    Text(line).foregroundStyle(.green)
+            HStack(spacing: 16) {
+                Avatar(name: server.avatarName, colorHex: server.colorHex, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(server.name).appFont(.lede).fontWeight(.semibold).lineLimit(1)
+                    Text(server.shortAddress).appFont(.mono).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(Format.ms(best.average)) ms average across \(Self.count(best.tests, "test"))")
+                    if let line = WinnerText.bestLine(best: best, system: system) {
+                        Text(line).foregroundStyle(.green)
+                    }
+                }
+                .appFont(.secondary)
+                .lineLimit(1)
+                .fixedSize()
             }
-            .appFont(.secondary)
-            .lineLimit(1)
-            .fixedSize()
+            .accessibilityElement(children: .combine)
             CopyAddressButton(address: server.address, proto: server.proto)
                 .frame(width: 190 * scale)
         }
@@ -153,6 +156,7 @@ private struct SavedResults: View {
             Text(Self.count(run.rounds, "round")).fixedSize()
             Button("Open") { engine.show(run) }
                 .buttonStyle(.link)
+                .accessibilityLabel("Open results from \(HistoryText.when(run.date))")
                 .disabled(engine.isBusy)
         }
         .appFont(.secondary)
@@ -182,6 +186,7 @@ private struct RoundsControl: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("\(option) \(option == 1 ? "round" : "rounds")")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -266,6 +271,7 @@ private struct RunningView: View {
         .padding(.horizontal, 10)
         .frame(height: 32 * scale)
         .background(result.isSystem ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
     }
 }
 

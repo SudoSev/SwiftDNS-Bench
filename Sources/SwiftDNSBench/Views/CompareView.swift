@@ -46,6 +46,7 @@ struct CompareView: View {
                 }
             }
             .fixedSize()
+            .accessibilityLabel("Baseline server")
             ForEach(servers) { server in
                 chip(server, isBaseline: server.id == baseline?.id) {
                     choice = CompareChoice(
@@ -113,6 +114,8 @@ struct CompareView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Server comparison, median and 95th percentile in milliseconds")
     }
 
     private func axis(_ axisMax: Double) -> some View {
@@ -157,6 +160,7 @@ struct CompareView: View {
         .padding(.horizontal, 12)
         .frame(height: 56 * scale)
         .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

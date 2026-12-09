@@ -55,7 +55,7 @@ struct HistoryScreen: View {
     var body: some View {
         if library.runs.isEmpty {
             VStack(spacing: 6) {
-                Text("No runs yet").appFont(.title)
+                Text("No runs yet").appFont(.title).accessibilityAddTraits(.isHeader)
                 Text("Finished tests show up here.").foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,6 +67,7 @@ struct HistoryScreen: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    .accessibilityLabel("Test")
                     .fixedSize()
                     Spacer()
                     Text("\(library.runs.count) of \(LibraryStore.runLimit) runs kept")
@@ -169,9 +170,10 @@ struct HistoryScreen: View {
                     show(run.kind.screen)
                 }
                 .disabled(engine.isBusy)
+                .accessibilityLabel("Open \(run.kind.title) from \(HistoryText.when(run.date))")
                 Button { pendingDelete = run.id } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Delete run")
+                    .accessibilityLabel("Delete \(run.kind.title) from \(HistoryText.when(run.date))")
             }
             .fixedSize()
         }

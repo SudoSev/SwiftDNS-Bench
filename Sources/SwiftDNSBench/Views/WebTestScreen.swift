@@ -126,6 +126,7 @@ private struct RunningView: View {
                     Image(systemName: "\(number).circle.fill").foregroundStyle(isCurrent ? Color.accentColor : .secondary)
                 }
             }
+            .accessibilityHidden(true)
             Text(title)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .foregroundStyle(isCurrent || isDone ? Color.primary : Color.secondary)
@@ -286,5 +287,6 @@ private struct WebLeaderboardView: View {
         .frame(height: (detailed ? 44 : 32) * scale)
         .background(result.isSystem ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
         .overlay(alignment: .bottom) { if detailed { Divider() } }
+        .accessibilityElement(children: .combine)
     }
 }

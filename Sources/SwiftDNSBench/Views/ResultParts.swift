@@ -40,6 +40,7 @@ struct ScoreBar: View {
                 .frame(width: geo.size.width * min(1, max(0, fraction)))
         }
         .frame(height: 16 * scale)
+        .accessibilityHidden(true)
     }
 
     /// The score that fills a bar: the slowest, but at most 3x the fastest, so one very slow server

@@ -100,6 +100,7 @@ struct SettingsView: View {
                         Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path(percentEncoded: false)))
                             .resizable()
                             .frame(width: 18, height: 18)
+                            .accessibilityHidden(true)
                         Text(FileManager.default.displayName(atPath: folder.path(percentEncoded: false)))
                             .help(folder.path(percentEncoded: false))
                         Button("Choose\u{2026}", action: chooseFolder)

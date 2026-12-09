@@ -12,3 +12,6 @@
 
 # Secrets
 .env*
+
+# Local tool caches (hold absolute paths)
+/.impeccable/

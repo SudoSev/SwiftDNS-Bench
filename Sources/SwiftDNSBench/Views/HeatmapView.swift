@@ -44,6 +44,8 @@ struct HeatmapView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Heatmap of answer times in milliseconds, websites by server")
         .padding(.horizontal, Layout.padding)
         .padding(.top, 8)
         .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * Layout.padding } action: { width = $0 }
@@ -105,6 +107,7 @@ struct HeatmapView: View {
                 ForEach(fills.indices, id: \.self) { index in
                     VStack(spacing: 2) {
                         RoundedRectangle(cornerRadius: 2).fill(fills[index]).frame(width: 28 * scale, height: 10 * scale)
+                            .accessibilityHidden(true)
                         Text(index == fills.count - 1 ? "\u{2265}\(Format.ms0(edges[index]))" : Format.ms0(edges[index]))
                             .font(.system(size: 11 * scale))
                             .foregroundStyle(.secondary)
@@ -113,10 +116,13 @@ struct HeatmapView: View {
                 }
                 Text("ms").font(.system(size: 11 * scale)).foregroundStyle(.secondary).padding(.leading, 4)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Colour scale")
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(Color.primary, lineWidth: 2)
                     .frame(width: 22 * scale, height: 12 * scale)
+                    .accessibilityHidden(true)
                 Text(outlineLabel).font(.system(size: 11 * scale)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -135,10 +141,19 @@ struct HeatmapView: View {
             ForEach(servers) { server in
                 let time = value(server, domain)
                 cell(time, colours: colours, isBest: time != nil && time == best)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(domain), \(server.name)")
+                    .accessibilityValue(Self.spoken(time, isBest: time != nil && time == best, outline: outlineLabel))
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, Layout.gap / 2)
+    }
+
+    private static func spoken(_ time: Double?, isBest: Bool, outline: String) -> String {
+        guard let time else { return "No data" }
+        guard time.isFinite else { return "No answer" }
+        return "\(Format.ms0(time)) ms" + (isBest ? ", \(outline)" : "")
     }
 
     @ViewBuilder

@@ -47,10 +47,10 @@ struct ServersScreen: View {
 
     private var titleRow: some View {
         HStack {
-            Text("DNS Servers").appFont(.pageTitle)
+            Text("DNS Servers").appFont(.pageTitle).accessibilityAddTraits(.isHeader)
             Spacer()
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
                 TextField("Search", text: $query)
                     .textFieldStyle(.plain)
                     .accessibilityLabel("Search servers")
@@ -64,8 +64,8 @@ struct ServersScreen: View {
 
     private func filterRow(_ ranking: SpeedRanking) -> some View {
         let pills = HStack(spacing: 12) {
-            PillGroup(options: StatusFilter.allCases, title: \.title, selected: status) { status = $0 }
-            PillGroup(options: DNSProtocol.allCases, title: \.shortTitle, selected: proto) { proto = proto == $0 ? nil : $0 }
+            PillGroup(label: "Status", options: StatusFilter.allCases, title: \.title, selected: status) { status = $0 }
+            PillGroup(label: "Protocol", options: DNSProtocol.allCases, title: \.shortTitle, selected: proto) { proto = proto == $0 ? nil : $0 }
             regionMenu
         }
         return ViewThatFits(in: .horizontal) {
@@ -91,6 +91,8 @@ struct ServersScreen: View {
         }
         .menuStyle(.button)
         .fixedSize()
+        .accessibilityLabel("Region")
+        .accessibilityValue(filter.title)
     }
 
     private var addBar: some View {
@@ -182,12 +184,12 @@ struct ServersScreen: View {
                         .fontWeight(.semibold)
                         .monospacedDigit()
                         .frame(minWidth: 72 * scale, alignment: .trailing)
-                    SpeedBar(average: speed.average)
+                    SpeedBar(average: speed.average).accessibilityHidden(true)
                     Group {
                         if server.id == ranking.fastest {
-                            Image(systemName: "bolt.fill").foregroundStyle(.green)
+                            Image(systemName: "bolt.fill").foregroundStyle(.green).accessibilityLabel("Fastest")
                         } else if ranking.slowest.contains(server.id) {
-                            Image(systemName: "tortoise.fill").foregroundStyle(.red)
+                            Image(systemName: "tortoise.fill").foregroundStyle(.red).accessibilityLabel("One of the slowest")
                         }
                     }
                     .font(.system(size: 13 * scale))
@@ -271,7 +273,7 @@ private struct SpeedRanking {
 
     @MainActor private func label(_ symbol: String, _ color: Color, _ title: String, _ end: (name: String, ms: Double)) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).foregroundStyle(color)
+            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
             Text("\(title): \(end.name) ") + Text("\(Format.ms(end.ms)) ms").fontWeight(.bold)
         }
     }
@@ -302,6 +304,7 @@ private struct SpeedBar: View {
 
 /// A row of pills; `selected` shows in the accent color. Same look as the Rounds control.
 private struct PillGroup<Option: Hashable>: View {
+    let label: String
     let options: [Option]
     let title: (Option) -> String
     let selected: Option?
@@ -327,5 +330,7 @@ private struct PillGroup<Option: Hashable>: View {
         }
         .padding(2)
         .overlay { Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
     }
 }

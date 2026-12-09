@@ -34,7 +34,7 @@ struct WebsitesScreen: View {
 
     private var titleRow: some View {
         HStack(spacing: 16) {
-            Text("Websites").appFont(.pageTitle)
+            Text("Websites").appFont(.pageTitle).accessibilityAddTraits(.isHeader)
             Spacer()
             Text("\(library.websites.count(where: \.isEnabled)) of \(library.websites.count) enabled")
                 .foregroundStyle(.secondary)
@@ -106,7 +106,7 @@ struct WebsitesScreen: View {
     private var pastePanel: some View {
         let ready = Website.parseList(pasted, existing: library.websites)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Paste a list").appFont(.headline)
+            Text("Paste a list").appFont(.headline).accessibilityAddTraits(.isHeader)
             Text("One website per line").foregroundStyle(.secondary)
             TextEditor(text: $pasted)
                 .font(.system(size: 13 * scale, design: .monospaced))

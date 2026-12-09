@@ -45,7 +45,7 @@ struct FAQScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("FAQ").appFont(.pageTitle).padding(.bottom, 12)
+                Text("FAQ").appFont(.pageTitle).accessibilityAddTraits(.isHeader).padding(.bottom, 12)
                 ForEach(Question.all) { item in
                     let isOpen = open.contains(item.id)
                     Button {
@@ -54,13 +54,14 @@ struct FAQScreen: View {
                         HStack {
                             Text(item.question).appFont(.headline)
                             Spacer(minLength: 12)
-                            Image(systemName: isOpen ? "chevron.down" : "chevron.right").foregroundStyle(.secondary)
+                            Image(systemName: isOpen ? "chevron.down" : "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
                         }
                         .padding(.vertical, 14)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
                     if isOpen {
                         answer(item.answer).padding(.bottom, 16)
                     }

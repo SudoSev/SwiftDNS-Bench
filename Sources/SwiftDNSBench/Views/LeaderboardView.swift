@@ -94,5 +94,6 @@ struct LeaderboardView: View {
         .frame(height: 44 * scale)
         .background(result.isSystem ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
         .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .combine)
     }
 }
