@@ -44,7 +44,7 @@ struct LibraryStoreTests {
         try withFolder { folder in
             let store = LibraryStore(folder: folder)
             for i in 0..<LibraryStore.customServerLimit {
-                try store.addCustomServer("198.51.\(i / 250).\(i % 250 + 1)").get()
+                _ = try store.addCustomServer("198.51.\(i / 250).\(i % 250 + 1)").get()
             }
             #expect(store.addCustomServer("203.0.113.1").error == .limitReached)
         }

@@ -2,10 +2,22 @@ import SwiftUI
 
 @main
 struct SwiftDNSBenchApp: App {
+    init() {
+        // Launched unbundled via `swift run`: without this there is no menu bar and the window stays behind.
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate()
+        TextSize.handleBiggerTextKeys()
+    }
+
     var body: some Scene {
         WindowGroup("SwiftDNS Bench") {
-            Text("SwiftDNS Bench")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            AppShell()
+                .frame(minWidth: 960, minHeight: 620)
         }
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 1280, height: 820)
+        .commands { TextSizeCommands() }
+
+        Settings { SettingsView() }
     }
 }
