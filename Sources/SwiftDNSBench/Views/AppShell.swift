@@ -133,14 +133,14 @@ private struct ScreenContent: View {
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
             if screen == .benchmark {
                 BenchmarkScreen(show: { screen = $0 })
+            } else if screen == .webTest {
+                WebTestScreen(show: { screen = $0 })
             } else if screen == .servers {
                 ServersScreen()
+            } else if screen == .websites {
+                WebsitesScreen()
             } else if screen == .history {
                 HistoryScreen(show: { screen = $0 })
-            } else {
-                Text(screen.title)
-                    .appFont(.display)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color(nsColor: .textBackgroundColor))

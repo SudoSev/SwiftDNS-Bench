@@ -14,12 +14,33 @@ enum HistoryText {
         return "\(day), \(time)"
     }
 
-    /// "42 servers, 100 websites, 3 rounds"
-    static func setup(servers: Int, websites: Int, rounds: Int) -> String {
-        "\(count(servers, "server")), \(count(websites, "website")), \(count(rounds, "round"))"
+    /// "42 servers, 100 websites, 3 rounds"; a Website Test has no rounds to show.
+    static func setup(servers: Int, websites: Int, rounds: Int?) -> String {
+        let line = "\(count(servers, "server")), \(count(websites, "website"))"
+        return rounds.map { "\(line), \(count($0, "round"))" } ?? line
     }
 
     private static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
+}
+
+enum HistoryFilter: CaseIterable {
+    case all, benchmark, websiteTest
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .benchmark: TestKind.dnsBenchmark.title
+        case .websiteTest: TestKind.websiteTest.title
+        }
+    }
+
+    func apply(to runs: [BenchmarkRun]) -> [BenchmarkRun] {
+        switch self {
+        case .all: runs
+        case .benchmark: runs.filter { $0.kind == .dnsBenchmark }
+        case .websiteTest: runs.filter { $0.kind == .websiteTest }
+        }
+    }
 }
 
 struct HistoryScreen: View {
@@ -29,20 +50,19 @@ struct HistoryScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.textScale) private var scale
     @State private var pendingDelete: BenchmarkRun.ID?
+    @State private var filter = HistoryFilter.all
 
-    // Minimum widths fit a 960 pt window at Extra Large text; the rest is shared out up to the maximums.
-    // The Test column and filter pills from the mock come back with Website Tests in Phase 7.
+    // These fit a 960 pt window at Extra Large text. Only Winner flexes: an HStack hands spare width to flexible
+    // columns in turn, and a second one would take what Winner needs before Winner's turn comes.
     private enum Column {
-        static let minWhen: CGFloat = 100
-        static let maxWhen: CGFloat = 130
+        static let when: CGFloat = 100
+        static let test: CGFloat = 26
         static let minWinner: CGFloat = 130
         static let result: CGFloat = 80
-        static let minSetup: CGFloat = 110
-        static let maxSetup: CGFloat = 250
-        static let minTook: CGFloat = 60
-        static let maxTook: CGFloat = 100
-        static let actions: CGFloat = 84
-        static let spacing: CGFloat = 12
+        static let setup: CGFloat = 110
+        static let took: CGFloat = 52
+        static let actions: CGFloat = 70
+        static let spacing: CGFloat = 10
     }
 
     var body: some View {
@@ -54,16 +74,31 @@ struct HistoryScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
-                Text("\(library.runs.count) of \(LibraryStore.runLimit) runs kept")
-                    .appFont(.secondary)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 14)
-                    .padding(.bottom, 8)
+                HStack {
+                    Picker("Test", selection: $filter) {
+                        ForEach(HistoryFilter.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    Spacer()
+                    Text("\(library.runs.count) of \(LibraryStore.runLimit) runs kept")
+                        .appFont(.secondary)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.top, 14)
+                .padding(.bottom, 8)
                 header
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(library.runs) { row($0) }
+                let runs = filter.apply(to: library.runs)
+                if runs.isEmpty {
+                    Text("No \(filter.title) runs yet.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(runs) { row($0) }
+                        }
                     }
                 }
             }
@@ -81,11 +116,13 @@ struct HistoryScreen: View {
 
     private var header: some View {
         HStack(spacing: Column.spacing) {
-            Text("When").frame(minWidth: Column.minWhen * scale, maxWidth: Column.maxWhen * scale, alignment: .leading)
+            Text("When").frame(width: Column.when * scale, alignment: .leading)
+            // The icons need no header: the filter above names the tests.
+            Color.clear.frame(width: Column.test * scale, height: 1)
             Text("Winner").frame(minWidth: Column.minWinner * scale, maxWidth: .infinity, alignment: .leading)
             Text("Result").frame(width: Column.result * scale, alignment: .leading)
-            Text("Setup").frame(minWidth: Column.minSetup * scale, maxWidth: Column.maxSetup * scale, alignment: .leading)
-            Text("Took").frame(minWidth: Column.minTook * scale, maxWidth: Column.maxTook * scale, alignment: .leading)
+            Text("Setup").frame(width: Column.setup * scale, alignment: .leading)
+            Text("Took").frame(width: Column.took * scale, alignment: .leading)
             Color.clear.frame(width: Column.actions * scale, height: 1)
         }
         .appFont(.secondary)
@@ -97,10 +134,18 @@ struct HistoryScreen: View {
     }
 
     private func row(_ run: BenchmarkRun) -> some View {
-        let winner = run.winner
-        let busy = engine.phase == .warmingUp || engine.phase == .running || engine.phase == .connecting
+        let report = run.destinationReport
+        let isWeb = run.kind == .websiteTest
+        let winner = isWeb ? report?.winner(among: run.results) : run.winner
+        let extra = winner.flatMap { report?.summaries[$0.id] }?.averageExtra
+        let result = isWeb ? extra.map { "+\(Format.ms($0)) ms" } : winner.map { "\(Format.ms($0.score)) ms" }
         return HStack(spacing: Column.spacing) {
-            Text(HistoryText.when(run.date)).frame(minWidth: Column.minWhen * scale, maxWidth: Column.maxWhen * scale, alignment: .leading)
+            Text(HistoryText.when(run.date)).frame(width: Column.when * scale, alignment: .leading)
+            Image(systemName: run.kind.screen.symbol)
+                .foregroundStyle(.secondary)
+                .frame(width: Column.test * scale, alignment: .leading)
+                .help(run.kind.title)
+                .accessibilityLabel(run.kind.title)
             if let winner {
                 HStack(spacing: 10) {
                     Avatar(name: winner.avatarName, colorHex: winner.colorHex, size: 28)
@@ -114,7 +159,7 @@ struct HistoryScreen: View {
                     }
                 }
                 .frame(minWidth: Column.minWinner * scale, maxWidth: .infinity, alignment: .leading)
-                Text("\(Format.ms(winner.score)) ms")
+                Text(result ?? "\u{2013}")
                     .appFont(.mono)
                     .fontWeight(.semibold)
                     .frame(width: Column.result * scale, alignment: .leading)
@@ -124,18 +169,18 @@ struct HistoryScreen: View {
                     .frame(minWidth: Column.minWinner * scale, maxWidth: .infinity, alignment: .leading)
                 Text("\u{2013}").foregroundStyle(.secondary).frame(width: Column.result * scale, alignment: .leading)
             }
-            Text(HistoryText.setup(servers: run.results.count, websites: run.domains.count, rounds: run.rounds))
+            Text(HistoryText.setup(servers: run.results.count, websites: run.domains.count, rounds: isWeb ? nil : run.rounds))
                 .appFont(.secondary)
                 .lineLimit(2)
-                .frame(minWidth: Column.minSetup * scale, maxWidth: Column.maxSetup * scale, alignment: .leading)
+                .frame(width: Column.setup * scale, alignment: .leading)
             Text(Format.duration(run.duration)).appFont(.secondary)
-                .frame(minWidth: Column.minTook * scale, maxWidth: Column.maxTook * scale, alignment: .leading)
+                .frame(width: Column.took * scale, alignment: .leading)
             HStack(spacing: 4) {
                 Button("Open") {
                     engine.show(run)
-                    show(.benchmark)
+                    show(run.kind.screen)
                 }
-                .disabled(busy)
+                .disabled(engine.isBusy)
                 Button { pendingDelete = run.id } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Delete run")

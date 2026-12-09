@@ -189,6 +189,7 @@ final class DNSBenchmarkEngine {
                     continue
                 }
                 if let time { check.times[address] = time } else { check.unreachable.append(address) }
+                working?.destinationCheck = check // so the 1 s publish shows live standings
                 completedCount += 1
                 addNext()
             }

@@ -19,16 +19,14 @@ struct DestinationCheck: Codable, Hashable, Sendable {
 /// What the Website Response Test found, per server and website.
 struct DestinationReport {
     struct Summary {
-        /// Websites with a measured connection.
+        /// Websites in the test, including ones this server didn't answer or whose server never connected.
         let websites: Int
-        /// Websites where this server's choice was clearly farther than the nearest any server found.
-        let farther: Int
-        /// Average milliseconds more than the nearest server, over `websites`.
+        /// Websites where this server's choice was as near as the nearest any server found (see `isFarther`).
+        let nearest: Int
+        /// Average milliseconds more than the nearest server, over the websites it has a time for.
         let averageExtra: Double
         /// Median connection time to the servers it chose.
         let medianTime: Double
-
-        var nearest: Int { websites - farther }
     }
 
     /// A choice counts as farther only when it is both this many milliseconds and this much slower than the
@@ -62,14 +60,14 @@ struct DestinationReport {
         var summaries: [UUID: Summary] = [:]
         for (id, perSite) in times {
             var extras: [Double] = []
-            var farther = 0
+            var nearCount = 0
             for (domain, time) in perSite {
                 guard let best = nearest[domain] else { continue }
                 extras.append(time - best)
-                if Self.isFarther(time, than: best) { farther += 1 }
+                if !Self.isFarther(time, than: best) { nearCount += 1 }
             }
             summaries[id] = Summary(
-                websites: perSite.count, farther: farther,
+                websites: run.domains.count, nearest: nearCount,
                 averageExtra: extras.isEmpty ? 0 : extras.reduce(0, +) / Double(extras.count),
                 medianTime: LatencyStats.percentile(perSite.values.sorted(), 0.5)
             )
@@ -105,14 +103,13 @@ struct DestinationReport {
 
     func nearestTime(_ domain: String) -> Double? { nearest[domain] }
 
-    /// Servers whose picks are nearest first: smallest share of websites sent farther, then the smallest average
-    /// extra, then name. Servers with nothing measured come last.
+    /// Servers nearest on the most websites first, so a website a server didn't answer counts against it; then the
+    /// smallest average extra, then name. Servers with nothing measured come last.
     func ranked(_ results: [ServerResult]) -> [ServerResult] {
         results.sorted { a, b in
             switch (summaries[a.id], summaries[b.id]) {
             case let (x?, y?):
-                let shareA = Double(x.farther) / Double(x.websites), shareB = Double(y.farther) / Double(y.websites)
-                if shareA != shareB { return shareA < shareB }
+                if x.nearest != y.nearest { return x.nearest > y.nearest }
                 if x.averageExtra != y.averageExtra { return x.averageExtra < y.averageExtra }
             case (_?, nil): return true
             case (nil, _?): return false

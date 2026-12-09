@@ -27,21 +27,29 @@ struct WebsiteTestTests {
         return (run, run.results)
     }
 
-    @Test func reportFindsNearestAndRanksByFartherShare() throws {
-        let (run, servers) = makeRun()
+    @Test func reportFindsNearestAndRanksByNearestCount() throws {
+        var (run, servers) = makeRun()
+        // Answered one website only, with the nearest server: the two it missed count against it.
+        var partial = makeResult("Delta", ok: 0)
+        partial.record(BenchmarkSample(
+            serverID: partial.id, round: 1, domain: "a.example",
+            result: ProbeResult(status: .ok, latencyMs: 5, detail: nil), addresses: ["192.0.2.1"]
+        ))
+        run.add(partial)
         let report = try #require(run.destinationReport)
         #expect(sites.allSatisfy { report.nearestTime($0) == 10 })
 
         let summaries = servers.map { report.summaries[$0.id] }
-        #expect(summaries.map { $0?.farther } == [0, 1, 2])
         #expect(summaries.map { $0?.nearest } == [3, 2, 1])
+        #expect(report.summaries[partial.id]?.nearest == 1)
+        #expect(report.summaries[partial.id]?.websites == 3)
         #expect(abs(try #require(summaries[1]).averageExtra - 20.0 / 3) < 0.001)
         #expect(try #require(summaries[2]).averageExtra == 20)
         #expect(report.time(servers[2].id, "a.example") == 50)
 
         let stranger = makeResult("Aardvark", ok: 1)
-        let ranked = report.ranked([servers[2], stranger, servers[0], servers[1]])
-        #expect(ranked.map(\.name) == ["Alpha", "Bravo", "Charlie", "Aardvark"])
+        let ranked = report.ranked([servers[2], stranger, partial, servers[0], servers[1]])
+        #expect(ranked.map(\.name) == ["Alpha", "Bravo", "Delta", "Charlie", "Aardvark"])
         #expect(report.winner(among: ranked)?.name == "Alpha")
     }
 

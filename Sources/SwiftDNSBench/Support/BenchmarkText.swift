@@ -32,13 +32,33 @@ enum WinnerText {
         if winner.isSystem { return "Your current DNS is the fastest" }
         return "\(Format.ms(system.score - winner.score)) ms faster than your current DNS"
     }
+
+    /// The Website Response Test's version of `heroLine`; `soFar` is for the running screen.
+    static func webLine(_ summary: DestinationReport.Summary?, soFar: Bool = false) -> String {
+        guard let summary else { return "Check your network connection" }
+        let nearest = "Nearest on \(summary.nearest) of \(summary.websites) websites"
+        let extra = "\(Format.ms(summary.averageExtra)) ms from the best on average"
+        return soFar ? "\(nearest) so far \u{00B7} \(extra)" : "\(nearest), \(extra)"
+    }
 }
 
 enum LookupEstimate {
     static func lookups(servers: Int, websites: Int, rounds: Int) -> Int { servers * websites * rounds }
 
     static func text(lookups: Int, parallelism: Int) -> String {
-        let seconds = Double(lookups) / Double(max(1, parallelism)) * 0.03
+        phrase(seconds: lookupSeconds(lookups, parallelism))
+    }
+
+    /// The lookups plus about 0.1 s of connecting per website.
+    static func webText(lookups: Int, parallelism: Int, websites: Int) -> String {
+        phrase(seconds: lookupSeconds(lookups, parallelism) + Double(websites) * 0.1)
+    }
+
+    private static func lookupSeconds(_ lookups: Int, _ parallelism: Int) -> Double {
+        Double(lookups) / Double(max(1, parallelism)) * 0.03
+    }
+
+    private static func phrase(seconds: Double) -> String {
         if seconds < 30 { return "under a minute" }
         let minutes = Int((seconds / 60).rounded())
         return minutes == 1 ? "about 1 minute" : "about \(minutes) minutes"

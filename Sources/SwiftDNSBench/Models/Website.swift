@@ -53,3 +53,12 @@ struct Website: Identifiable, Codable, Hashable, Sendable {
         }
     }
 }
+
+extension Website {
+    /// The websites in pasted text: split on newlines, commas and spaces, normalized, without repeats or ones in `existing`.
+    static func parseList(_ text: String, existing: [Website]) -> [String] {
+        let separators = CharacterSet(charactersIn: ",").union(.whitespacesAndNewlines)
+        var seen = Set(existing.map(\.domain))
+        return text.components(separatedBy: separators).compactMap(normalize).filter { seen.insert($0).inserted }
+    }
+}

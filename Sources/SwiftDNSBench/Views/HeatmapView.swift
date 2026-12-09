@@ -3,9 +3,13 @@
 
 import SwiftUI
 
-/// Websites down, servers across: each cell is that server's mean time for that website.
+/// Websites down, servers across: each cell is `value` for that server and website, in ms. `.infinity` means no answer
+/// (a red cell); nil means nothing to show. The lowest value in a row gets an outline, explained by `outlineLabel`.
 struct HeatmapView: View {
-    let run: BenchmarkRun
+    let servers: [ServerResult]
+    let domains: [String]
+    let value: (ServerResult, String) -> Double?
+    let outlineLabel: String
     @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var colorScheme
     @State private var width: CGFloat = 0
@@ -20,8 +24,7 @@ struct HeatmapView: View {
     }
 
     var body: some View {
-        let servers = run.ranked.filter { $0.successes > 0 }
-        let scaleOfColour = HeatScale(values: servers.flatMap { server in run.domains.compactMap { server.domainStats[$0]?.mean } })
+        let scaleOfColour = HeatScale(values: servers.flatMap { server in domains.compactMap { value(server, $0) } })
         let cell = (Layout.cellWidth + Layout.gap) * scale
         let fit = max(1, Int((width - (Layout.nameColumn + Layout.gap) * scale) / cell))
         let pages = max(1, (servers.count + fit - 1) / fit)
@@ -35,7 +38,7 @@ struct HeatmapView: View {
             legend(scaleOfColour)
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(run.domains, id: \.self) { domain in
+                    ForEach(domains, id: \.self) { domain in
                         row(domain, servers: visible, all: servers, colours: scaleOfColour)
                     }
                 }
@@ -114,7 +117,7 @@ struct HeatmapView: View {
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(Color.primary, lineWidth: 2)
                     .frame(width: 22 * scale, height: 12 * scale)
-                Text("Fastest in row").font(.system(size: 11 * scale)).foregroundStyle(.secondary)
+                Text(outlineLabel).font(.system(size: 11 * scale)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -122,7 +125,7 @@ struct HeatmapView: View {
     }
 
     private func row(_ domain: String, servers: [ServerResult], all: [ServerResult], colours: HeatScale) -> some View {
-        let best = all.compactMap { $0.domainStats[domain]?.mean }.min()
+        let best = all.compactMap { value($0, domain) }.min()
         return HStack(spacing: Layout.gap * scale) {
             Text(domain)
                 .font(.system(size: 13 * scale))
@@ -130,7 +133,8 @@ struct HeatmapView: View {
                 .truncationMode(.middle)
                 .frame(width: Layout.nameColumn * scale, alignment: .leading)
             ForEach(servers) { server in
-                cell(server.domainStats[domain], colours: colours, isBest: best != nil && server.domainStats[domain]?.mean == best)
+                let time = value(server, domain)
+                cell(time, colours: colours, isBest: time != nil && time == best)
             }
             Spacer(minLength: 0)
         }
@@ -138,20 +142,20 @@ struct HeatmapView: View {
     }
 
     @ViewBuilder
-    private func cell(_ stat: BucketStat?, colours: HeatScale, isBest: Bool) -> some View {
+    private func cell(_ time: Double?, colours: HeatScale, isBest: Bool) -> some View {
         let dark = colorScheme == .dark
         let shape = RoundedRectangle(cornerRadius: 4)
         Group {
-            if let mean = stat?.mean {
-                let bucket = colours.bucket(mean)
+            if let time, time.isFinite {
+                let bucket = colours.bucket(time)
                 let ink = HeatPalette.inks(dark: dark)[bucket]
-                Text(Format.ms0(mean))
+                Text(Format.ms0(time))
                     .font(.system(size: 13 * scale, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ink)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(HeatPalette.fills(dark: dark)[bucket], in: shape)
                     .overlay { if isBest { shape.strokeBorder(ink, lineWidth: 2) } }
-            } else if let stat, stat.failures > 0 {
+            } else if time != nil {
                 Image(systemName: "xmark")
                     .font(.system(size: 10 * scale, weight: .bold))
                     .foregroundStyle(.red)
@@ -163,6 +167,20 @@ struct HeatmapView: View {
             }
         }
         .frame(width: Layout.cellWidth * scale, height: Layout.cellHeight * scale)
+    }
+}
+
+extension HeatmapView {
+    /// The benchmark's heatmap: each server's mean answer time.
+    init(run: BenchmarkRun) {
+        self.init(
+            servers: run.ranked.filter { $0.successes > 0 }, domains: run.domains,
+            value: { server, domain in
+                let stat = server.domainStats[domain]
+                return stat?.mean ?? ((stat?.failures ?? 0) > 0 ? .infinity : nil)
+            },
+            outlineLabel: "Fastest in row"
+        )
     }
 }
 

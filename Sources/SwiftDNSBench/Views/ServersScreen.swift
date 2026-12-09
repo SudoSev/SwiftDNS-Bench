@@ -77,34 +77,8 @@ struct ServersScreen: View {
     }
 
     private var addBar: some View {
-        let canAdd = !newAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return HStack(spacing: 10) {
-            TextField("Add a DNS server by IP address", text: $newAddress)
-                .accessibilityLabel("Add a DNS server by IP address")
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 12)
-                .frame(height: 34 * scale)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
-                .onSubmit(addServer)
-                .onChange(of: newAddress) { addError = nil }
-            Button(action: addServer) {
-                Image(systemName: "plus")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .frame(width: 36 * scale, height: 34 * scale)
-                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canAdd)
-            .opacity(canAdd ? 1 : 0.5)
-            .accessibilityLabel("Add server")
-        }
-        .padding(.vertical, 10)
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .background(Palette.raised, in: RoundedRectangle(cornerRadius: 12))
+        AddBar(placeholder: "Add a DNS server by IP address", buttonLabel: "Add server", text: $newAddress, add: addServer)
+            .onChange(of: newAddress) { addError = nil }
     }
 
     private func headerRow(_ visible: [DNSServer]) -> some View {

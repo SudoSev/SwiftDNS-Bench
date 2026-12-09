@@ -74,6 +74,12 @@ final class LibraryStore {
         return .success(website)
     }
 
+    /// Domains from `Website.parseList`, already normalized and new: added in one save.
+    func addWebsites(_ domains: [String]) {
+        guard !domains.isEmpty else { return }
+        websites = websites + domains.map { Website(domain: $0) }
+    }
+
     func removeWebsite(_ id: UUID) {
         guard websites.contains(where: { $0.id == id }) else { return }
         websites.removeAll { $0.id == id }
