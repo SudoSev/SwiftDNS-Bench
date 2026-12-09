@@ -33,6 +33,13 @@ enum WinnerText {
         return "\(Format.ms(system.score - winner.score)) ms faster than your current DNS"
     }
 
+    /// The home screen's version of `heroLine`, for the best average across saved runs; nil without a system average.
+    static func bestLine(best: ServerSpeed, system: ServerSpeed?) -> String? {
+        guard let system else { return nil }
+        if best.latest.isSystem { return "Your current DNS is the fastest" }
+        return "\(Format.ms(system.average - best.average)) ms faster than your current DNS"
+    }
+
     /// The Website Response Test's version of `heroLine`; `soFar` is for the running screen.
     static func webLine(_ summary: DestinationReport.Summary?, soFar: Bool = false) -> String {
         guard let summary else { return "Check your network connection" }

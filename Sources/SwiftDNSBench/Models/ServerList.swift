@@ -8,17 +8,37 @@ enum RegionFilter: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .all: "All"
+        case .all: "All regions"
         case .region(let region): region.title
         }
     }
 }
 
+enum StatusFilter: CaseIterable {
+    case all, on, off
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .on: "On"
+        case .off: "Off"
+        }
+    }
+}
+
 enum ServerList {
-    /// Keeps catalog order. The System and Custom rows only show under All.
-    static func visible(_ servers: [DNSServer], filter: RegionFilter, query: String) -> [DNSServer] {
+    /// Keeps catalog order. The System and Custom rows only show under All regions; `proto` nil shows every protocol.
+    static func visible(
+        _ servers: [DNSServer], filter: RegionFilter, status: StatusFilter = .all, proto: DNSProtocol? = nil, query: String
+    ) -> [DNSServer] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return servers.filter { server in
+            switch status {
+            case .all: break
+            case .on: guard server.isEnabled else { return false }
+            case .off: guard !server.isEnabled else { return false }
+            }
+            if let proto, server.proto != proto { return false }
             switch filter {
             case .all: break
             case .region(let region):

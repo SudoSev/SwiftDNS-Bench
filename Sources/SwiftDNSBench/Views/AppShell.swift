@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Screen: String, CaseIterable, Identifiable {
-    case benchmark, webTest, servers, websites, history
+    case benchmark, webTest, servers, websites, history, faq
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum Screen: String, CaseIterable, Identifiable {
         case .servers: "Servers"
         case .websites: "Websites"
         case .history: "History"
+        case .faq: "FAQ"
         }
     }
 
@@ -22,6 +23,7 @@ enum Screen: String, CaseIterable, Identifiable {
         case .servers: "DNS Servers"
         case .websites: "Websites"
         case .history: "History"
+        case .faq: "FAQ"
         }
     }
 
@@ -32,6 +34,7 @@ enum Screen: String, CaseIterable, Identifiable {
         case .servers: "server.rack"
         case .websites: "macwindow"
         case .history: "clock"
+        case .faq: "questionmark.circle"
         }
     }
 }
@@ -61,15 +64,17 @@ private struct IconRail: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        VStack(spacing: 12) {
-            Color.clear.frame(height: 40) // 52 pt top area minus the 12 pt gap; traffic lights sit here
+        // Tight enough that all seven tiles fit a 620 pt window at Extra Large text.
+        VStack(spacing: 6) {
+            Color.clear.frame(height: 46) // 52 pt top area minus the 6 pt gap; traffic lights sit here
             item(.benchmark)
             item(.webTest)
-            Color.clear.frame(height: 12) // matches the mock: 12 pt gap plus the stack spacing on both sides
+            Color.clear.frame(height: 12) // separates the tests from the libraries
             item(.servers)
             item(.websites)
             item(.history)
             Spacer(minLength: 0)
+            item(.faq)
             RailItem(title: "Settings", symbol: "gearshape", isActive: false) { openSettings() }
         }
         .padding(.top, 12)
@@ -99,7 +104,7 @@ private struct RailItem: View {
                 Image(systemName: symbol)
                     .font(.system(size: 22))
                     .foregroundStyle(isActive ? Color.white : Color.secondary)
-                    .frame(width: 48, height: 48)
+                    .frame(width: 44, height: 44)
                     .background {
                         if isActive {
                             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor)
@@ -141,6 +146,8 @@ private struct ScreenContent: View {
                 WebsitesScreen()
             } else if screen == .history {
                 HistoryScreen(show: { screen = $0 })
+            } else if screen == .faq {
+                FAQScreen()
             }
         }
         .background(Color(nsColor: .textBackgroundColor))

@@ -40,6 +40,16 @@ struct ServerListTests {
         #expect(ServerList.visible(servers, filter: .all, query: "").map(\.name) == servers.map(\.name))
     }
 
+    @Test func statusAndProtocolFiltersNarrowTheList() {
+        var list = servers
+        list[2].isEnabled = false
+        list[3].proto = .doh
+        #expect(ServerList.visible(list, filter: .all, status: .off, query: "").map(\.name) == ["Cloudflare"])
+        #expect(ServerList.visible(list, filter: .all, status: .on, query: "").map(\.name) == ["Current System DNS", "Custom Café", "Quad9"])
+        #expect(ServerList.visible(list, filter: .all, proto: .doh, query: "").map(\.name) == ["Quad9"])
+        #expect(ServerList.visible(list, filter: .all, status: .off, proto: .doh, query: "").isEmpty)
+    }
+
     @Test func queryMatchesNameProviderAndAddress() {
         #expect(ServerList.visible(servers, filter: .all, query: "cloudFLARE").map(\.name) == ["Cloudflare"])
         #expect(ServerList.visible(servers, filter: .all, query: " custom ").map(\.name) == ["Custom Café"])
@@ -77,6 +87,9 @@ struct LibraryStoreEditingTests {
     @Test func setEnabledWithNoChangeWritesNothing() throws {
         try withFolder { folder in
             let store = LibraryStore(folder: folder)
+            let file = folder.appending(path: "servers.json")
+            #expect(FileManager.default.fileExists(atPath: file.path)) // the first launch saves the catalog
+            try FileManager.default.removeItem(at: file)
             let server = store.servers[0]
             store.setEnabled([server.id], to: server.isEnabled)
             #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "servers.json").path))

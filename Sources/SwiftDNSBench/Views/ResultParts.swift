@@ -7,9 +7,10 @@ struct ProtocolBadge: View {
         Text(proto.shortTitle)
             .appFont(.secondary)
             .fontWeight(.semibold)
+            .foregroundStyle(Palette.protocolText(proto))
             .padding(.vertical, 3)
             .padding(.horizontal, 10)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+            .background(Palette.protocolFill(proto), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 

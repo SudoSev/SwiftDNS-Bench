@@ -27,9 +27,12 @@ final class LibraryStore {
 
     init(folder: URL = LibraryStore.defaultFolder, timeZone: TimeZone = .current) {
         self.folder = folder
-        servers = Self.load("servers", in: folder) ?? DefaultCatalog.servers(timeZone: timeZone)
+        let saved: [DNSServer]? = Self.load("servers", in: folder)
+        servers = saved ?? DefaultCatalog.servers(timeZone: timeZone)
         websites = Self.load("websites", in: folder) ?? DefaultCatalog.websites
         runs = Self.load("runs", in: folder) ?? []
+        // Runs refer to servers by id, so a fresh catalog's ids must outlive this launch.
+        if saved == nil { save(servers, as: "servers") }
     }
 
     @discardableResult

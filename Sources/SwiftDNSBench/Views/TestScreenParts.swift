@@ -72,8 +72,10 @@ struct TestIdleView<Chips: View>: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 28)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 48)
         .padding(.bottom, 30)
+        .frame(maxHeight: .infinity, alignment: .top) // fills the screen so the page header stays put
     }
 }
 
@@ -187,24 +189,39 @@ struct StopButton: View {
     }
 }
 
+/// Copies a server's address and says "Copied" for a moment.
+struct CopyAddressButton: View {
+    let address: String
+    let proto: DNSProtocol
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(address, forType: .string)
+            copied = true
+        } label: {
+            Label(copied ? "Copied" : WinnerText.copyLabel(for: proto), systemImage: copied ? "checkmark" : "doc.on.doc")
+        }
+        .buttonStyle(OutlineButtonStyle())
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
+    }
+}
+
 /// The results hero's buttons: copy the winner's address, run again.
 struct ResultActions: View {
     let winner: ServerResult?
     let start: () -> Void
     @Environment(\.textScale) private var scale
-    @State private var copied = false
 
     var body: some View {
         VStack(spacing: 8) {
             if let winner {
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(winner.address, forType: .string)
-                    copied = true
-                } label: {
-                    Label(copied ? "Copied" : WinnerText.copyLabel(for: winner.proto), systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .buttonStyle(OutlineButtonStyle())
+                CopyAddressButton(address: winner.address, proto: winner.proto)
             }
             Button("Run Again", action: start)
                 .buttonStyle(OutlineButtonStyle(height: 32))
@@ -212,11 +229,6 @@ struct ResultActions: View {
         }
         .frame(width: 210 * scale)
         .padding(.trailing, 16) // clear of the close button
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            copied = false
-        }
     }
 }
 

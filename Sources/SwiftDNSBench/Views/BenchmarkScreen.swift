@@ -51,17 +51,22 @@ private struct IdleView: View {
         let websites = library.websites.count(where: \.isEnabled)
         let lookups = LookupEstimate.lookups(servers: servers, websites: websites, rounds: rounds)
         let otherRunning = engine.kind != .dnsBenchmark && engine.isBusy
-        TestIdleView(
-            title: "DNS Benchmark", lede: "Find the DNS server that answers your Mac fastest.",
-            summary: summary(lookups: lookups),
-            canStart: servers > 0 && websites > 0 && !otherRunning,
-            blockedNote: otherRunning ? "A Website Test is running." : nil,
-            notice: engine.kind == .dnsBenchmark ? engine.notice : nil,
-            start: start
-        ) {
-            EditChip(title: "\(servers) servers") { show(.servers) }
-            EditChip(title: "\(websites) websites") { show(.websites) }
-            IdleChip { Text("Rounds"); Spacer(); RoundsControl(rounds: $rounds).fixedSize() }
+        ScrollView {
+            VStack(spacing: 0) {
+                TestIdleView(
+                    title: "DNS Benchmark", lede: "Find the DNS server that answers your Mac fastest.",
+                    summary: summary(lookups: lookups),
+                    canStart: servers > 0 && websites > 0 && !otherRunning,
+                    blockedNote: otherRunning ? "A Website Test is running." : nil,
+                    notice: engine.kind == .dnsBenchmark ? engine.notice : nil,
+                    start: start
+                ) {
+                    EditChip(title: "\(servers) servers") { show(.servers) }
+                    EditChip(title: "\(websites) websites") { show(.websites) }
+                    IdleChip { Text("Rounds"); Spacer(); RoundsControl(rounds: $rounds).fixedSize() }
+                }
+                SavedResults()
+            }
         }
     }
 
@@ -70,6 +75,92 @@ private struct IdleView: View {
         guard let current = SystemDNS.servers().first else { return line }
         return "\(line) \u{00B7} Your current DNS: \(current)"
     }
+}
+
+/// The best server across saved runs and the last few runs; nothing until a DNS Benchmark is saved.
+private struct SavedResults: View {
+    @Environment(DNSBenchmarkEngine.self) private var engine
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let speeds = ServerSpeed.all(in: library.runs)
+        let recent = library.runs.filter { $0.kind == .dnsBenchmark }.prefix(5)
+        if let best = speeds.values.min(by: { $0.average < $1.average }) {
+            let system = library.servers.first(where: \.isSystem).flatMap { speeds[$0.id] }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Best DNS server").fontWeight(.semibold).foregroundStyle(.primary)
+                bestCard(best, system: system).padding(.top, 10)
+                Text("Recent results").fontWeight(.semibold).foregroundStyle(.primary).padding(.top, 28)
+                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 0) {
+                    ForEach(Array(recent)) { run in
+                        Divider()
+                        recentRow(run)
+                    }
+                    Divider()
+                }
+                .padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 28)
+        }
+    }
+
+    private func bestCard(_ best: ServerSpeed, system: ServerSpeed?) -> some View {
+        let server = best.latest
+        return HStack(spacing: 16) {
+            Avatar(name: server.avatarName, colorHex: server.colorHex, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(server.name).appFont(.lede).fontWeight(.semibold).lineLimit(1)
+                Text(server.shortAddress).appFont(.mono).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 12)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(Format.ms(best.average)) ms average across \(Self.count(best.tests, "test"))")
+                if let line = WinnerText.bestLine(best: best, system: system) {
+                    Text(line).foregroundStyle(.green)
+                }
+            }
+            .appFont(.secondary)
+            .lineLimit(1)
+            .fixedSize()
+            CopyAddressButton(address: server.address, proto: server.proto)
+                .frame(width: 190 * scale)
+        }
+        .padding(16)
+        .background(Palette.raised, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func recentRow(_ run: BenchmarkRun) -> some View {
+        let winner = run.winner
+        return GridRow {
+            Text(HistoryText.when(run.date)).fixedSize()
+            Group {
+                if let winner {
+                    HStack(spacing: 8) {
+                        Avatar(name: winner.avatarName, colorHex: winner.colorHex, size: 22)
+                        Text(winner.name).lineLimit(1)
+                        Text("\(Format.ms(winner.score)) ms").appFont(.mono).fontWeight(.semibold).fixedSize()
+                    }
+                } else {
+                    Text("No server answered").foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(Self.count(run.results.count, "server")).fixedSize()
+            Text(Self.count(run.domains.count, "website")).fixedSize()
+            Text(Self.count(run.rounds, "round")).fixedSize()
+            Button("Open") { engine.show(run) }
+                .buttonStyle(.link)
+                .disabled(engine.isBusy)
+        }
+        .appFont(.secondary)
+        .monospacedDigit()
+        .frame(minHeight: 40 * scale)
+    }
+
+    private static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
 }
 
 private struct RoundsControl: View {
