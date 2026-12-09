@@ -1,0 +1,14 @@
+# Local planning docs: internal only, never commit
+/.planning/
+
+# Build output: ship the app as a release download, not in the repo
+/.build/
+/build/
+/.swiftpm/
+*.dmg
+
+# Finder metadata
+.DS_Store
+
+# Secrets
+.env*
