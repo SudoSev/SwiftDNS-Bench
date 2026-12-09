@@ -6,7 +6,7 @@ A free, open-source macOS app that benchmarks DNS servers and shows which one ge
 
 ## Download
 
-1. Download **SwiftDNS-Bench-1.0.0.dmg** from the [latest release](https://github.com/SudoSev/SwiftDNS-Bench/releases/latest).
+1. Download **SwiftDNS-Bench-1.0.1.dmg** from the [latest release](https://github.com/SudoSev/SwiftDNS-Bench/releases/latest).
 2. Open it and drag **SwiftDNS Bench** into **Applications**.
 3. Open SwiftDNS Bench from Applications.
 
