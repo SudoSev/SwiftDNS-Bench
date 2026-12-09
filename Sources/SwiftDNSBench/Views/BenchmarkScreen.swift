@@ -397,6 +397,7 @@ private struct ResultsView: View {
         stamp.dateFormat = "yyyy-MM-dd HH-mm"
         panel.nameFieldStringValue = "DNS Benchmark \(stamp.string(from: run.date))\(suffix).csv"
         panel.canCreateDirectories = true
+        panel.directoryURL = CSVExport.folder
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try Data(csv.utf8).write(to: url, options: .atomic)

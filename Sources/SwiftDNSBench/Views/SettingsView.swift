@@ -5,14 +5,19 @@ struct SettingsView: View {
     @AppStorage("timeoutSeconds") private var timeoutSeconds = 2.0
     @AppStorage("parallelLookups") private var parallelLookups = 4
     @AppStorage("testMode") private var testMode = TestMode.realWorld
+    @AppStorage(Theme.key) private var theme = Theme.system
+    @AppStorage(CSVExport.folderKey) private var exportFolder = ""
 
     var body: some View {
         TabView {
             appearance
-                .tabItem { Label("Appearance", systemImage: "textformat.size") }
+                .tabItem { Label("Appearance", systemImage: "circle.lefthalf.filled") }
             testing
                 .tabItem { Label("Testing", systemImage: "speedometer") }
+            export
+                .tabItem { Label("Export", systemImage: "square.and.arrow.up") }
         }
+        .onChange(of: theme) { theme.apply() }
         .frame(width: 720)
         .appFont(.body) // inside the scale below, so it reads the chosen size
         .controlSize(textSize.controlSize)
@@ -21,6 +26,12 @@ struct SettingsView: View {
 
     private var appearance: some View {
         Form {
+            Section {
+                Picker("Theme", selection: $theme) {
+                    ForEach(Theme.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
             Section {
                 HStack(alignment: .top, spacing: 16) {
                     Text("Text size").frame(width: 90, alignment: .leading).padding(.top, 4)
@@ -43,9 +54,24 @@ struct SettingsView: View {
     private var testing: some View {
         Form {
             Section {
-                Picker("Timeout", selection: $timeoutSeconds) {
-                    ForEach([1.0, 2, 3, 5], id: \.self) { Text("\(Int($0)) s").tag($0) }
+                VStack(spacing: 8) {
+                    HStack {
+                        Text("Timeout")
+                        Spacer()
+                        Text(timeoutText).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Slider(value: $timeoutSeconds, in: 0.5...5, step: 0.25)
+                        .labelsHidden()
+                        .accessibilityLabel("Timeout")
+                        .accessibilityValue(timeoutText)
                 }
+            } footer: {
+                Text("A lookup slower than this counts as failed.")
+                    .appFont(.secondary)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading) // short footers otherwise sit at the trailing edge
+            }
+            Section {
                 Picker("Parallel lookups", selection: $parallelLookups) {
                     ForEach([2, 4, 8, 16], id: \.self) { Text("\($0)").tag($0) }
                 }
@@ -56,11 +82,51 @@ struct SettingsView: View {
                 Text(testMode.summary)
                     .appFont(.secondary)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var timeoutText: String { "\(Int((timeoutSeconds * 1000).rounded())) ms" }
+
+    private var export: some View {
+        Form {
+            Section {
+                LabeledContent("Save CSV files to") {
+                    HStack(spacing: 10) {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path(percentEncoded: false)))
+                            .resizable()
+                            .frame(width: 18, height: 18)
+                        Text(FileManager.default.displayName(atPath: folder.path(percentEncoded: false)))
+                            .help(folder.path(percentEncoded: false))
+                        Button("Choose\u{2026}", action: chooseFolder)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Reads `exportFolder` so the row updates when it changes.
+    private var folder: URL {
+        _ = exportFolder
+        return CSVExport.folder
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Choose"
+        panel.directoryURL = folder
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        exportFolder = url.path(percentEncoded: false)
     }
 
     private var sizePicker: some View {

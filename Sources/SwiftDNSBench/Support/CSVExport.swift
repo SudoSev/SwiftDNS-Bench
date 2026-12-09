@@ -4,6 +4,16 @@
 import Foundation
 
 enum CSVExport {
+    static let folderKey = "exportFolder"
+
+    /// Where Export CSV opens: the folder chosen in Settings, else Downloads.
+    static var folder: URL {
+        if let path = UserDefaults.standard.string(forKey: folderKey), !path.isEmpty {
+            return URL(filePath: path, directoryHint: .isDirectory)
+        }
+        return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+    }
+
     static func resultsCSV(_ run: BenchmarkRun) -> String {
         let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Score (ms)", "Average (ms)", "Median (ms)",
                       "95th (ms)", "Min (ms)", "Max (ms)", "Answered (%)", "Failed lookups"]

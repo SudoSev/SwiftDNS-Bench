@@ -126,7 +126,7 @@ private struct ScreenContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(screen.title)
+            Text("SwiftDNS Bench")
                 .appFont(.headline)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)

@@ -10,6 +10,7 @@ struct SwiftDNSBenchApp: App {
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate()
         TextSize.handleBiggerTextKeys()
+        Theme.applySaved()
     }
 
     var body: some Scene {
