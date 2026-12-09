@@ -1,0 +1,69 @@
+import Foundation
+import Observation
+import os
+
+@Observable @MainActor
+final class LibraryStore {
+    static let customServerLimit = 200
+    static let defaultFolder = FileManager.default
+        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appending(path: "SwiftDNS Bench", directoryHint: .isDirectory)
+
+    var servers: [DNSServer] {
+        didSet { save(servers, as: "servers") }
+    }
+    var websites: [Website] {
+        didSet { save(websites, as: "websites") }
+    }
+
+    @ObservationIgnored private let folder: URL
+    private static let log = Logger(subsystem: "SwiftDNSBench", category: "store")
+
+    init(folder: URL = LibraryStore.defaultFolder, timeZone: TimeZone = .current) {
+        self.folder = folder
+        servers = Self.load("servers", in: folder) ?? DefaultCatalog.servers(timeZone: timeZone)
+        websites = Self.load("websites", in: folder) ?? DefaultCatalog.websites
+    }
+
+    @discardableResult
+    func addCustomServer(_ input: String) -> Result<DNSServer, CustomServerError> {
+        switch DNSServer.parseCustom(input) {
+        case .failure(let error):
+            return .failure(error)
+        case .success(let parsed):
+            guard servers.count(where: \.isCustom) < Self.customServerLimit else { return .failure(.limitReached) }
+            var server = DNSServer(
+                name: parsed.address, provider: "Custom", address: parsed.address,
+                port: parsed.port, isCustom: true
+            )
+            server.name = server.displayAddress
+            guard !servers.contains(where: { $0.dedupeKey == server.dedupeKey }) else { return .failure(.duplicate) }
+            servers.append(server)
+            return .success(server)
+        }
+    }
+
+    private static func load<T: Decodable>(_ name: String, in folder: URL) -> [T]? {
+        let file = folder.appending(path: "\(name).json")
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        if let items = try? JSONDecoder().decode([T].self, from: data) { return items }
+        // Keep what the user had instead of overwriting it with defaults.
+        let aside = folder.appending(path: "\(name).unreadable.json")
+        do {
+            try? FileManager.default.removeItem(at: aside)
+            try FileManager.default.moveItem(at: file, to: aside)
+        } catch {
+            log.error("Could not move aside \(name).json: \(error)")
+        }
+        return nil
+    }
+
+    private func save<T: Encodable>(_ items: [T], as name: String) {
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try JSONEncoder().encode(items).write(to: folder.appending(path: "\(name).json"), options: .atomic)
+        } catch {
+            Self.log.error("Could not save \(name).json: \(error)")
+        }
+    }
+}

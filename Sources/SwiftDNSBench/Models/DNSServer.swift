@@ -49,6 +49,16 @@ enum Region: String, Codable, CaseIterable, Sendable {
         case .asia: "Asia"
         }
     }
+
+    /// Regional servers start enabled only when the Mac's time zone starts with this.
+    var timeZonePrefix: String? {
+        switch self {
+        case .global: nil
+        case .northAmerica: "America/"
+        case .europe: "Europe/"
+        case .asia: "Asia/"
+        }
+    }
 }
 
 struct DNSServer: Identifiable, Codable, Hashable, Sendable {
