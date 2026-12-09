@@ -159,13 +159,7 @@ private struct ResultsView: View {
         VStack(spacing: 0) {
             hero(report)
             ResultTabBar(selection: $tab) {
-                Menu("Export CSV") {
-                    Button("Results\u{2026}") { CSVExport.save(CSVExport.websiteTestCSV(run), test: "Website Test", date: run.date) }
-                    Button("Connection times\u{2026}") {
-                        CSVExport.save(CSVExport.connectionTimesCSV(run), test: "Website Test", date: run.date, suffix: " connection times")
-                    }
-                }
-                .fixedSize()
+                ExportCSVButton(test: "Website Test", date: run.date, csv: { CSVExport.websiteTestCSV(run) })
             }
             if let report {
                 switch tab {

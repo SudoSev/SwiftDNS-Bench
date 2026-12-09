@@ -10,19 +10,15 @@ struct CSVExportTests {
         return run
     }
 
-    @Test func resultsHaveHeaderAndOneRowPerServer() {
-        let lines = CSVExport.resultsCSV(makeRun()).split(separator: "\n")
+    @Test func benchmarkHasOneRowPerServerWithWebsiteColumns() {
+        let lines = CSVExport.benchmarkCSV(makeRun()).split(separator: "\n")
         #expect(lines.count == 3)
         #expect(lines[0].hasPrefix("Rank,Server,Provider,Address,Protocol,Score (ms)"))
+        #expect(lines[0].hasSuffix(",Failed lookups,example.com (ms)"))
         #expect(lines[1].hasPrefix("1,\"Fast, Inc\",,192.0.2.1,UDP,"))
-        #expect(lines[1].contains(",10.00,10.00,10.00,10.00,10.00,100.00,0"))
+        #expect(lines[1].hasSuffix(",10.00,10.00,10.00,10.00,10.00,100.00,0,10.00"))
         #expect(lines[2].hasPrefix("2,Silent,,192.0.2.1,UDP,,,"))
-    }
-
-    @Test func perWebsiteHasOneColumnPerServer() {
-        let lines = CSVExport.perWebsiteCSV(makeRun()).split(separator: "\n")
-        #expect(lines[0] == "Website,\"Fast, Inc\",Silent")
-        #expect(lines[1] == "example.com,10.00,")
+        #expect(lines[2].hasSuffix(","))
     }
 }
 

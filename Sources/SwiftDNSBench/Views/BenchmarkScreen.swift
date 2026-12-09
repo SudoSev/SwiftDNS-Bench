@@ -205,13 +205,7 @@ private struct ResultsView: View {
         VStack(spacing: 0) {
             hero
             ResultTabBar(selection: $tab) {
-                Menu("Export CSV") {
-                    Button("Results\u{2026}") { CSVExport.save(CSVExport.resultsCSV(run), test: "DNS Benchmark", date: run.date) }
-                    Button("Per website\u{2026}") {
-                        CSVExport.save(CSVExport.perWebsiteCSV(run), test: "DNS Benchmark", date: run.date, suffix: " per website")
-                    }
-                }
-                .fixedSize()
+                ExportCSVButton(test: "DNS Benchmark", date: run.date, csv: { CSVExport.benchmarkCSV(run) })
             }
             switch tab {
             case .leaderboard: LeaderboardView(run: run)

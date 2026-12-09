@@ -146,7 +146,7 @@ struct Hero<Trailing: View>: View {
 
     private var title: some View {
         Text(leader?.name ?? fallbackTitle)
-            .font(.system(size: 36 * scale, weight: .bold))
+            .font(.system(size: 28 * scale, weight: .bold))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }
@@ -154,7 +154,7 @@ struct Hero<Trailing: View>: View {
     @ViewBuilder private var address: some View {
         if let leader {
             Text(leader.shortAddress)
-                .font(.system(size: 36 * scale, weight: .medium, design: .monospaced))
+                .font(.system(size: 28 * scale, weight: .medium, design: .monospaced))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
         }
@@ -303,19 +303,63 @@ struct ResultTabBar<Tab: ResultTab, Trailing: View>: View {
 }
 
 extension CSVExport {
-    /// Asks where to save, opening in the Settings export folder, as "<test> <date><suffix>.csv".
-    @MainActor
-    static func save(_ csv: String, test: String, date: Date, suffix: String = "") {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.commaSeparatedText]
+    /// "<test> <date>.csv" with " 2", " 3", ... added before the extension until the name is free.
+    static func uniqueURL(in folder: URL, test: String, date: Date) -> URL {
         let stamp = DateFormatter()
         stamp.dateFormat = "yyyy-MM-dd HH-mm"
-        panel.nameFieldStringValue = "\(test) \(stamp.string(from: date))\(suffix).csv"
+        let base = "\(test) \(stamp.string(from: date))"
+        var url = folder.appending(path: "\(base).csv")
+        var copy = 2
+        while FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+            url = folder.appending(path: "\(base) \(copy).csv")
+            copy += 1
+        }
+        return url
+    }
+}
+
+/// Split button: the main part saves into the Settings folder, the menu asks for a location.
+struct ExportCSVButton: View {
+    let test: String
+    let date: Date
+    /// Built on click, not on every redraw: a run's CSV has thousands of cells.
+    let csv: () -> String
+    @State private var saved: URL?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let saved {
+                Text("Saved to \(FileManager.default.displayName(atPath: saved.deletingLastPathComponent().path(percentEncoded: false)))")
+                    .foregroundStyle(.secondary)
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
+                    .buttonStyle(.link)
+            }
+            Menu {
+                Button("Choose save location\u{2026}", action: chooseLocation)
+            } label: {
+                Text("Export CSV")
+            } primaryAction: {
+                write(to: CSVExport.uniqueURL(in: CSVExport.folder, test: test, date: date))
+            }
+            .fixedSize()
+        }
+        .onChange(of: date) { saved = nil }
+    }
+
+    private func chooseLocation() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.nameFieldStringValue = CSVExport.uniqueURL(in: CSVExport.folder, test: test, date: date).lastPathComponent
         panel.canCreateDirectories = true
-        panel.directoryURL = folder
+        panel.directoryURL = CSVExport.folder
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        write(to: url)
+    }
+
+    private func write(to url: URL) {
         do {
-            try Data(csv.utf8).write(to: url, options: .atomic)
+            try Data(csv().utf8).write(to: url, options: .atomic)
+            saved = url
         } catch {
             NSAlert(error: error).runModal()
         }

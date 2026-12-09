@@ -93,9 +93,9 @@ struct WebsiteTestTests {
     @Test func websiteTestCSVHasHeaderAndRankedRow() {
         let (run, _) = makeRun()
         let lines = CSVExport.websiteTestCSV(run).split(separator: "\n")
-        #expect(lines.first == "Rank,Server,Provider,Address,Protocol,Nearest websites,Websites compared,Average extra (ms),Median connection (ms)")
+        #expect(lines.first == "Rank,Server,Provider,Address,Protocol,Nearest websites,Websites,Average extra (ms),Median connection (ms),a.example (ms),b.example (ms),c.example (ms)")
         #expect(lines.count == 4)
         #expect(lines[1].hasPrefix("1,Alpha,"))
-        #expect(lines[1].hasSuffix(",3,3,0.00,10.00"))
+        #expect(lines[1].hasSuffix(",3,3,0.00,10.00,10.00,10.00,10.00"))
     }
 }

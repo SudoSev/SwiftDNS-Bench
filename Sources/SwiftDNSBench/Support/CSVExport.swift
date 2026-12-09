@@ -6,17 +6,18 @@ import Foundation
 enum CSVExport {
     static let folderKey = "exportFolder"
 
-    /// Where Export CSV opens: the folder chosen in Settings, else Downloads.
+    /// Where Export CSV opens: the folder chosen in Settings, else Documents.
     static var folder: URL {
         if let path = UserDefaults.standard.string(forKey: folderKey), !path.isEmpty {
             return URL(filePath: path, directoryHint: .isDirectory)
         }
-        return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
-    static func resultsCSV(_ run: BenchmarkRun) -> String {
+    /// One row per server in rank order: the results columns, then each website's mean answer time.
+    static func benchmarkCSV(_ run: BenchmarkRun) -> String {
         let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Score (ms)", "Average (ms)", "Median (ms)",
-                      "95th (ms)", "Min (ms)", "Max (ms)", "Answered (%)", "Failed lookups"]
+                      "95th (ms)", "Min (ms)", "Max (ms)", "Answered (%)", "Failed lookups"] + run.domains.map { "\($0) (ms)" }
         let rows = run.ranked.enumerated().map { index, result in
             let stats = result.stats
             return [
@@ -24,45 +25,26 @@ enum CSVExport {
                 number(result.score), number(stats.mean), number(stats.median), number(stats.p95),
                 number(stats.minimum), number(stats.maximum), String(format: "%.2f", result.successRate * 100),
                 "\(result.failures)",
-            ]
+            ] + run.domains.map { result.domainStats[$0]?.mean.map(number) ?? "" }
         }
         return lines([header] + rows)
     }
 
-    /// One row per website, one column per server (in rank order), each cell the mean answer time.
-    static func perWebsiteCSV(_ run: BenchmarkRun) -> String {
-        let servers = run.ranked
-        let rows = run.domains.map { domain in
-            [domain] + servers.map { $0.domainStats[domain]?.mean.map(number) ?? "" }
-        }
-        return lines([["Website"] + servers.map(\.name)] + rows)
-    }
-
-    /// One row per server, nearest choices first. Servers with nothing measured have empty cells.
+    /// One row per server, nearest choices first. Empty cells where nothing was measured.
     static func websiteTestCSV(_ run: BenchmarkRun) -> String {
-        let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Nearest websites", "Websites compared",
-                      "Average extra (ms)", "Median connection (ms)"]
+        let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Nearest websites", "Websites",
+                      "Average extra (ms)", "Median connection (ms)"] + run.domains.map { "\($0) (ms)" }
         let report = run.destinationReport
         let rows = (report?.ranked(run.results) ?? []).enumerated().map { index, result -> [String] in
             let summary = report?.summaries[result.id]
+            let identity: [String] = ["\(index + 1)", result.name, result.provider, result.address, result.proto.shortTitle]
             let measured: [String] = [
                 summary.map { "\($0.nearest)" } ?? "", summary.map { "\($0.websites)" } ?? "",
                 summary.map { number($0.averageExtra) } ?? "", summary.map { number($0.medianTime) } ?? "",
             ]
-            let identity: [String] = ["\(index + 1)", result.name, result.provider, result.address, result.proto.shortTitle]
-            return identity + measured
+            return identity + measured + run.domains.map { report?.time(result.id, $0).map(number) ?? "" }
         }
         return lines([header] + rows)
-    }
-
-    /// One row per website, one column per server (nearest choices first), each cell the connection time.
-    static func connectionTimesCSV(_ run: BenchmarkRun) -> String {
-        let report = run.destinationReport
-        let servers = report?.ranked(run.results) ?? []
-        let rows = run.domains.map { domain in
-            [domain] + servers.map { report?.time($0.id, domain).map(number) ?? "" }
-        }
-        return lines([["Website"] + servers.map(\.name)] + rows)
     }
 
     private static func lines(_ rows: [[String]]) -> String {
