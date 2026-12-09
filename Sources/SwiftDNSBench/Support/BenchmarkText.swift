@@ -1,0 +1,43 @@
+import Foundation
+
+enum Format {
+    static func ms(_ value: Double) -> String { String(format: "%.1f", value) }
+
+    /// "100%", and one decimal below 99.95% so a few lost lookups never show as 100.
+    static func answered(_ rate: Double) -> String {
+        let percent = rate * 100
+        return percent >= 99.95 ? "100%" : String(format: "%.1f%%", percent)
+    }
+
+    static func duration(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds.rounded())
+        return total < 60 ? "\(total) s" : "\(total / 60) min \(total % 60) s"
+    }
+}
+
+enum WinnerText {
+    static func copyLabel(for proto: DNSProtocol) -> String {
+        switch proto {
+        case .udp: "Copy IP Address"
+        case .dot: "Copy Hostname"
+        case .doh: "Copy URL"
+        }
+    }
+
+    static func heroLine(winner: ServerResult, system: ServerResult?) -> String {
+        guard let system, system.score.isFinite else { return "\(Format.ms(winner.score)) ms average" }
+        if winner.isSystem { return "Your current DNS is the fastest" }
+        return "\(Format.ms(system.score - winner.score)) ms faster than your current DNS"
+    }
+}
+
+enum LookupEstimate {
+    static func lookups(servers: Int, websites: Int, rounds: Int) -> Int { servers * websites * rounds }
+
+    static func text(lookups: Int, parallelism: Int) -> String {
+        let seconds = Double(lookups) / Double(max(1, parallelism)) * 0.03
+        if seconds < 30 { return "under a minute" }
+        let minutes = Int((seconds / 60).rounded())
+        return minutes == 1 ? "about 1 minute" : "about \(minutes) minutes"
+    }
+}

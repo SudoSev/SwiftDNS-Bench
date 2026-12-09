@@ -5,6 +5,7 @@ import os
 @Observable @MainActor
 final class LibraryStore {
     static let customServerLimit = 200
+    static let runLimit = 30
     static let defaultFolder = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appending(path: "SwiftDNS Bench", directoryHint: .isDirectory)
@@ -16,6 +17,11 @@ final class LibraryStore {
         didSet { save(websites, as: "websites") }
     }
 
+    /// Newest first.
+    var runs: [BenchmarkRun] {
+        didSet { save(runs, as: "runs") }
+    }
+
     @ObservationIgnored private let folder: URL
     private static let log = Logger(subsystem: "SwiftDNSBench", category: "store")
 
@@ -23,6 +29,7 @@ final class LibraryStore {
         self.folder = folder
         servers = Self.load("servers", in: folder) ?? DefaultCatalog.servers(timeZone: timeZone)
         websites = Self.load("websites", in: folder) ?? DefaultCatalog.websites
+        runs = Self.load("runs", in: folder) ?? []
     }
 
     @discardableResult
@@ -56,6 +63,16 @@ final class LibraryStore {
     func removeServer(_ id: UUID) {
         guard servers.contains(where: { $0.id == id && $0.isCustom }) else { return }
         servers.removeAll { $0.id == id }
+    }
+
+    func addRun(_ run: BenchmarkRun) {
+        guard run.status == .completed else { return }
+        runs = Array(([run] + runs).prefix(Self.runLimit))
+    }
+
+    func deleteRun(_ id: UUID) {
+        guard runs.contains(where: { $0.id == id }) else { return }
+        runs.removeAll { $0.id == id }
     }
 
     private static func load<T: Decodable>(_ name: String, in folder: URL) -> [T]? {

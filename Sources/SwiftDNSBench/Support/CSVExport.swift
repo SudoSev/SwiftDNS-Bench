@@ -1,0 +1,44 @@
+// Adapted from DNS Pulse (https://github.com/zivkogodzirov/DNSPulse)
+// MIT License, Copyright (c) 2026 zivkogodzirov. See THIRD_PARTY_NOTICES.md.
+
+import Foundation
+
+enum CSVExport {
+    static func resultsCSV(_ run: BenchmarkRun) -> String {
+        let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Score (ms)", "Average (ms)", "Median (ms)",
+                      "95th (ms)", "Min (ms)", "Max (ms)", "Answered (%)", "Failed lookups"]
+        let rows = run.ranked.enumerated().map { index, result in
+            let stats = result.stats
+            return [
+                "\(index + 1)", result.name, result.provider, result.address, result.proto.shortTitle,
+                number(result.score), number(stats.mean), number(stats.median), number(stats.p95),
+                number(stats.minimum), number(stats.maximum), String(format: "%.2f", result.successRate * 100),
+                "\(result.failures)",
+            ]
+        }
+        return lines([header] + rows)
+    }
+
+    /// One row per website, one column per server (in rank order), each cell the mean answer time.
+    static func perWebsiteCSV(_ run: BenchmarkRun) -> String {
+        let servers = run.ranked
+        let rows = run.domains.map { domain in
+            [domain] + servers.map { $0.domainStats[domain]?.mean.map(number) ?? "" }
+        }
+        return lines([["Website"] + servers.map(\.name)] + rows)
+    }
+
+    private static func lines(_ rows: [[String]]) -> String {
+        rows.map { $0.map(field).joined(separator: ",") }.joined(separator: "\n") + "\n"
+    }
+
+    /// Empty for a server that never answered, whose time is infinite.
+    private static func number(_ value: Double) -> String {
+        value.isFinite ? String(format: "%.2f", value) : ""
+    }
+
+    private static func field(_ text: String) -> String {
+        guard text.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" }) else { return text }
+        return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+}

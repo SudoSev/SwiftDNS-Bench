@@ -2,11 +2,16 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage("textSize") private var textSize = TextSize.standard
+    @AppStorage("timeoutSeconds") private var timeoutSeconds = 2.0
+    @AppStorage("parallelLookups") private var parallelLookups = 4
+    @AppStorage("testMode") private var testMode = TestMode.realWorld
 
     var body: some View {
         TabView {
             appearance
                 .tabItem { Label("Appearance", systemImage: "textformat.size") }
+            testing
+                .tabItem { Label("Testing", systemImage: "speedometer") }
         }
         .frame(width: 720)
         .appFont(.body) // inside the scale below, so it reads the chosen size
@@ -26,6 +31,29 @@ struct SettingsView: View {
                 preview
             } footer: {
                 Text("View menu: \u{2318}+ bigger, \u{2318}\u{2212} smaller, \u{2318}0 default size")
+                    .appFont(.secondary)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var testing: some View {
+        Form {
+            Section {
+                Picker("Timeout", selection: $timeoutSeconds) {
+                    ForEach([1.0, 2, 3, 5], id: \.self) { Text("\(Int($0)) s").tag($0) }
+                }
+                Picker("Parallel lookups", selection: $parallelLookups) {
+                    ForEach([2, 4, 8, 16], id: \.self) { Text("\($0)").tag($0) }
+                }
+                Picker("Mode", selection: $testMode) {
+                    ForEach(TestMode.allCases) { Text($0.title).tag($0) }
+                }
+            } footer: {
+                Text(testMode.summary)
                     .appFont(.secondary)
                     .foregroundStyle(.secondary)
             }
@@ -90,5 +118,15 @@ struct SettingsView: View {
             Text("24.9 ms").fontWeight(.semibold)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension TestMode {
+    var summary: String {
+        switch self {
+        case .realWorld: "Looks up each website the way your browser does, so popular ones often come from the cache."
+        case .cached: "Fills every server's cache first, then times pure response speed."
+        case .uncached: "Adds a random subdomain to each lookup, so every answer is a cache miss."
+        }
     }
 }

@@ -44,7 +44,7 @@ struct AppShell: View {
         HStack(spacing: 0) {
             IconRail(selection: $screen)
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1)
-            ScreenContent(screen: screen)
+            ScreenContent(screen: $screen)
         }
         .ignoresSafeArea(.container, edges: .top)
         .appFont(.body) // inside the scale below, so it reads the chosen size
@@ -122,7 +122,7 @@ private struct RailItem: View {
 }
 
 private struct ScreenContent: View {
-    let screen: Screen
+    @Binding var screen: Screen
 
     var body: some View {
         VStack(spacing: 0) {
@@ -131,7 +131,9 @@ private struct ScreenContent: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
-            if screen == .servers {
+            if screen == .benchmark {
+                BenchmarkScreen(show: { screen = $0 })
+            } else if screen == .servers {
                 ServersScreen()
             } else {
                 Text(screen.title)
