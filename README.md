@@ -4,6 +4,26 @@ A free, open-source macOS app that benchmarks DNS servers and shows which one ge
 
 ![DNS Benchmark results](docs/screenshots/benchmark-results.png)
 
+## Download
+
+1. Download **SwiftDNS-Bench-1.0.0.dmg** from the [latest release](https://github.com/SudoSev/SwiftDNS-Bench/releases/latest).
+2. Open it and drag **SwiftDNS Bench** into **Applications**.
+3. Open SwiftDNS Bench from Applications.
+
+Requires macOS 14 Sonoma or later, on Apple silicon or Intel.
+
+<details>
+<summary><b>macOS says it can't verify SwiftDNS Bench?</b></summary>
+
+SwiftDNS Bench isn't notarized by Apple, so macOS asks you to confirm the first time you open it:
+
+- **macOS 15 or later:** open the app once and click **Done**, then go to **System Settings > Privacy & Security**,
+  scroll down, click **Open Anyway** next to SwiftDNS Bench, and confirm.
+- **macOS 14:** right-click SwiftDNS Bench in Applications, choose **Open**, then click **Open**.
+
+You only need to do this once.
+</details>
+
 ## Features
 
 ### Two tests
@@ -41,24 +61,6 @@ A free, open-source macOS app that benchmarks DNS servers and shows which one ge
 
 SwiftDNS Bench has no accounts, analytics or tracking. Tests contact only the DNS servers and websites in your
 lists, and results stay on your Mac in `~/Library/Application Support/SwiftDNS Bench`.
-
-## Requirements
-
-macOS 14 Sonoma or later, on Apple silicon or Intel.
-
-## Build from source
-
-You need the Xcode Command Line Tools (`xcode-select --install`).
-
-```bash
-git clone https://github.com/SudoSev/SwiftDNS-Bench.git
-cd SwiftDNS-Bench
-scripts/build_app.sh
-open "build/SwiftDNS Bench.app"
-```
-
-`scripts/build_app.sh` builds a universal app (Apple silicon and Intel). `ARCHS=arm64 scripts/build_app.sh` builds
-for Apple silicon only, which is faster. Run the tests with `swift test`.
 
 ## License
 
