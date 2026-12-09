@@ -43,6 +43,21 @@ final class LibraryStore {
         }
     }
 
+    /// Assigns `servers` once, and only when something changes, because every assignment saves.
+    func setEnabled(_ ids: Set<UUID>, to isOn: Bool) {
+        guard servers.contains(where: { ids.contains($0.id) && $0.isEnabled != isOn }) else { return }
+        servers = servers.map { server in
+            var server = server
+            if ids.contains(server.id) { server.isEnabled = isOn }
+            return server
+        }
+    }
+
+    func removeServer(_ id: UUID) {
+        guard servers.contains(where: { $0.id == id && $0.isCustom }) else { return }
+        servers.removeAll { $0.id == id }
+    }
+
     private static func load<T: Decodable>(_ name: String, in folder: URL) -> [T]? {
         let file = folder.appending(path: "\(name).json")
         guard let data = try? Data(contentsOf: file) else { return nil }

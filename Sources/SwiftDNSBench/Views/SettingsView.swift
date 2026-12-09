@@ -9,9 +9,9 @@ struct SettingsView: View {
                 .tabItem { Label("Appearance", systemImage: "textformat.size") }
         }
         .frame(width: 720)
-        .environment(\.textScale, textSize.scale)
-        .appFont(.body)
+        .appFont(.body) // inside the scale below, so it reads the chosen size
         .controlSize(textSize.controlSize)
+        .environment(\.textScale, textSize.scale)
     }
 
     private var appearance: some View {

@@ -36,12 +36,6 @@ enum Screen: String, CaseIterable, Identifiable {
     }
 }
 
-private let railBackground = Color(nsColor: NSColor(name: nil) { appearance in
-    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        ? NSColor(srgbRed: 0x1A / 255, green: 0x1A / 255, blue: 0x1C / 255, alpha: 1)
-        : NSColor(srgbRed: 0xF0 / 255, green: 0xF0 / 255, blue: 0xF2 / 255, alpha: 1)
-})
-
 struct AppShell: View {
     @SceneStorage("screen") private var screen = Screen.benchmark
     @AppStorage("textSize") private var textSize = TextSize.standard
@@ -53,9 +47,9 @@ struct AppShell: View {
             ScreenContent(screen: screen)
         }
         .ignoresSafeArea(.container, edges: .top)
-        .environment(\.textScale, textSize.scale)
-        .appFont(.body)
+        .appFont(.body) // inside the scale below, so it reads the chosen size
         .controlSize(textSize.controlSize)
+        .environment(\.textScale, textSize.scale)
         // An empty, see-through toolbar makes the title bar 52 pt tall, which centers the traffic lights over the rail.
         .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) } }
         .toolbarBackground(.hidden, for: .windowToolbar)
@@ -83,7 +77,7 @@ private struct IconRail: View {
         .padding(.horizontal, 4)
         .frame(minWidth: 84)
         .fixedSize(horizontal: true, vertical: false)
-        .background(railBackground)
+        .background(Palette.railBackground)
     }
 
     private func item(_ screen: Screen) -> some View {
@@ -137,9 +131,13 @@ private struct ScreenContent: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
-            Text(screen.title)
-                .appFont(.display)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if screen == .servers {
+                ServersScreen()
+            } else {
+                Text(screen.title)
+                    .appFont(.display)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .background(Color(nsColor: .textBackgroundColor))
     }

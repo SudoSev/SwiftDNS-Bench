@@ -36,12 +36,13 @@ enum TextSize: Int, CaseIterable, Sendable {
 }
 
 enum AppFont {
-    case display, title, lede, headline, body, secondary, mono
+    case display, pageTitle, title, lede, headline, body, secondary, mono
 
     /// Point size at Default text size.
     var baseSize: CGFloat {
         switch self {
         case .display: 32
+        case .pageTitle: 28
         case .title: 22
         case .lede: 17
         case .headline, .body, .mono: 15
@@ -51,7 +52,7 @@ enum AppFont {
 
     var weight: Font.Weight {
         switch self {
-        case .display: .bold
+        case .display, .pageTitle: .bold
         case .title: .semibold
         case .headline: .semibold
         default: .regular
