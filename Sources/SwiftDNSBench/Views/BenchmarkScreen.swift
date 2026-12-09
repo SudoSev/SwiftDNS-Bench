@@ -15,7 +15,7 @@ struct BenchmarkScreen: View {
         switch engine.phase {
         case .idle:
             IdleView(show: show, rounds: $rounds, parallelism: parallelLookups, start: start)
-        case .warmingUp, .running:
+        case .warmingUp, .running, .connecting:
             RunningView()
         case .finished:
             if let run = engine.run { ResultsView(run: run, start: start) }

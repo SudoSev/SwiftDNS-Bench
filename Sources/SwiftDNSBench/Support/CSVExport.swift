@@ -38,6 +38,33 @@ enum CSVExport {
         return lines([["Website"] + servers.map(\.name)] + rows)
     }
 
+    /// One row per server, nearest choices first. Servers with nothing measured have empty cells.
+    static func websiteTestCSV(_ run: BenchmarkRun) -> String {
+        let header = ["Rank", "Server", "Provider", "Address", "Protocol", "Nearest websites", "Websites compared",
+                      "Average extra (ms)", "Median connection (ms)"]
+        let report = run.destinationReport
+        let rows = (report?.ranked(run.results) ?? []).enumerated().map { index, result -> [String] in
+            let summary = report?.summaries[result.id]
+            let measured: [String] = [
+                summary.map { "\($0.nearest)" } ?? "", summary.map { "\($0.websites)" } ?? "",
+                summary.map { number($0.averageExtra) } ?? "", summary.map { number($0.medianTime) } ?? "",
+            ]
+            let identity: [String] = ["\(index + 1)", result.name, result.provider, result.address, result.proto.shortTitle]
+            return identity + measured
+        }
+        return lines([header] + rows)
+    }
+
+    /// One row per website, one column per server (nearest choices first), each cell the connection time.
+    static func connectionTimesCSV(_ run: BenchmarkRun) -> String {
+        let report = run.destinationReport
+        let servers = report?.ranked(run.results) ?? []
+        let rows = run.domains.map { domain in
+            [domain] + servers.map { report?.time($0.id, domain).map(number) ?? "" }
+        }
+        return lines([["Website"] + servers.map(\.name)] + rows)
+    }
+
     private static func lines(_ rows: [[String]]) -> String {
         rows.map { $0.map(field).joined(separator: ",") }.joined(separator: "\n") + "\n"
     }

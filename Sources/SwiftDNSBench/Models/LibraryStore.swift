@@ -65,6 +65,34 @@ final class LibraryStore {
         servers.removeAll { $0.id == id }
     }
 
+    @discardableResult
+    func addWebsite(_ input: String) -> Result<Website, WebsiteError> {
+        guard let domain = Website.normalize(input) else { return .failure(.invalid) }
+        guard !websites.contains(where: { $0.domain == domain }) else { return .failure(.duplicate) }
+        let website = Website(domain: domain)
+        websites = websites + [website]
+        return .success(website)
+    }
+
+    func removeWebsite(_ id: UUID) {
+        guard websites.contains(where: { $0.id == id }) else { return }
+        websites.removeAll { $0.id == id }
+    }
+
+    /// Assigns `websites` once, and only when something changes, because every assignment saves.
+    func setWebsitesEnabled(_ ids: Set<UUID>, to isOn: Bool) {
+        guard websites.contains(where: { ids.contains($0.id) && $0.isEnabled != isOn }) else { return }
+        websites = websites.map { website in
+            var website = website
+            if ids.contains(website.id) { website.isEnabled = isOn }
+            return website
+        }
+    }
+
+    func restoreDefaultWebsites() {
+        websites = DefaultCatalog.websites
+    }
+
     func addRun(_ run: BenchmarkRun) {
         guard run.status == .completed else { return }
         runs = Array(([run] + runs).prefix(Self.runLimit))

@@ -98,7 +98,7 @@ struct HistoryScreen: View {
 
     private func row(_ run: BenchmarkRun) -> some View {
         let winner = run.winner
-        let busy = engine.phase == .warmingUp || engine.phase == .running
+        let busy = engine.phase == .warmingUp || engine.phase == .running || engine.phase == .connecting
         return HStack(spacing: Column.spacing) {
             Text(HistoryText.when(run.date)).frame(minWidth: Column.minWhen * scale, maxWidth: Column.maxWhen * scale, alignment: .leading)
             if let winner {

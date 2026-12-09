@@ -1,5 +1,16 @@
 import Foundation
 
+enum WebsiteError: Error, Equatable {
+    case invalid, duplicate
+
+    var message: String {
+        switch self {
+        case .invalid: "Enter a website name like example.com."
+        case .duplicate: "That website is already in the list."
+        }
+    }
+}
+
 struct Website: Identifiable, Codable, Hashable, Sendable {
     var id = UUID()
     var domain: String
@@ -16,5 +27,29 @@ struct Website: Identifiable, Codable, Hashable, Sendable {
         id = c.value(.id, default: UUID())
         domain = c.value(.domain, default: "")
         isEnabled = c.value(.isEnabled, default: true)
+    }
+
+    /// Turns user input such as "https://www.Example.com/path" into "www.example.com"; nil when it isn't a website name.
+    static func normalize(_ raw: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        text = text.trimmingCharacters(in: CharacterSet(charactersIn: "\"'<>()[]"))
+        if let range = text.range(of: "://") { text = String(text[range.upperBound...]) }
+        if let end = text.firstIndex(where: { "/?#".contains($0) }) { text = String(text[..<end]) }
+        if let at = text.lastIndex(of: "@") { text = String(text[text.index(after: at)...]) }
+        if let colon = text.firstIndex(of: ":") { text = String(text[..<colon]) }
+        if text.hasPrefix("*.") { text.removeFirst(2) }
+        while text.hasSuffix(".") { text.removeLast() }
+        return isValid(text) ? text : nil
+    }
+
+    static func isValid(_ domain: String) -> Bool {
+        guard domain.utf8.count <= 253, domain.contains(".") else { return false }
+        let labels = domain.split(separator: ".", omittingEmptySubsequences: false)
+        guard let tld = labels.last, tld.contains(where: \.isLetter) else { return false }
+        return labels.allSatisfy { label in
+            (1...63).contains(label.utf8.count)
+                && !label.hasPrefix("-") && !label.hasSuffix("-")
+                && label.utf8.allSatisfy { ($0 >= 97 && $0 <= 122) || ($0 >= 48 && $0 <= 57) || $0 == 45 || $0 == 95 }
+        }
     }
 }

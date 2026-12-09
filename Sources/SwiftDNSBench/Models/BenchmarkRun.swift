@@ -3,6 +3,10 @@
 
 import Foundation
 
+enum TestKind: String, Codable, Sendable {
+    case dnsBenchmark, websiteTest
+}
+
 struct BenchmarkRun: Identifiable, Codable, Sendable {
     var id = UUID()
     var date = Date()
@@ -13,22 +17,35 @@ struct BenchmarkRun: Identifiable, Codable, Sendable {
     var recordType: DNSRecordType
     var timeoutMs: Int
     var domains: [String]
+    /// Nil in runs saved before there were two kinds of test.
+    private var storedKind: TestKind?
+    /// Set once the Website Response Test has connected to the addresses the answers gave.
+    var destinationCheck: DestinationCheck?
     /// What each server measured, as saved.
     private var recorded: [ServerResult] = []
 
     /// Every stored property, with `recorded` saved as "results".
     private enum CodingKeys: String, CodingKey {
-        case id, date, duration, status, rounds, mode, recordType, timeoutMs, domains
+        case id, date, duration, status, rounds, mode, recordType, timeoutMs, domains, destinationCheck
+        case storedKind = "kind"
         case recorded = "results"
     }
 
-    init(rounds: Int, mode: TestMode, recordType: DNSRecordType, timeoutMs: Int, domains: [String]) {
+    init(rounds: Int, mode: TestMode, recordType: DNSRecordType, timeoutMs: Int, domains: [String], kind: TestKind = .dnsBenchmark) {
+        storedKind = kind
         self.rounds = rounds
         self.mode = mode
         self.recordType = recordType
         self.timeoutMs = timeoutMs
         self.domains = domains
     }
+
+    var kind: TestKind {
+        get { storedKind ?? .dnsBenchmark }
+        set { storedKind = newValue }
+    }
+
+    var destinationReport: DestinationReport? { destinationCheck == nil ? nil : DestinationReport(run: self) }
 
     /// Every server's results, each scored at the failure rate `FailureCharge` decides for it.
     var results: [ServerResult] { FailureCharge.apply(to: recorded) }
