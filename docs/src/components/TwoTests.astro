@@ -1,0 +1,52 @@
+---
+const tests = [
+  { n: 1, title: "DNS Benchmark", rows: [
+    ["Measures", "How fast each resolver answers a lookup."],
+    ["Results", "Median time per server, ranked fastest first."],
+    ["Good for", "Choosing the quickest resolver for your network."],
+  ] },
+  { n: 2, title: "Website Response Test", rows: [
+    ["Measures", "How fast real websites respond through each resolver."],
+    ["Results", "Response time per site and server. Edit the Websites library to test the sites you visit."],
+    ["Good for", "Checking that a fast resolver also makes your sites load fast."],
+  ] },
+];
+---
+
+<section class="sec" id="tests">
+  <div class="wrap"><div class="grid">
+    <h2>Two tests, two lines.</h2>
+    <div class="body">
+      <p class="lead" style="margin-bottom:36px">Each test answers a different question. Run one or both.</p>
+      <div class="lines">
+        {tests.map((t) => (
+          <div>
+            <div class="line-h"><b>{t.n}</b>{t.title}</div>
+            <dl>
+              {t.rows.map(([dt, dd]) => (
+                <div class="row"><dt>{dt}</dt><dd>{dd}</dd></div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<style>
+  .lines{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .line-h{border-radius:8px;background:#111;color:#fff;font-weight:600;font-size:18px;padding:14px 18px;display:flex;align-items:center;gap:12px}
+  :global([data-theme="dark"]) .line-h{background:#EDEDED;color:#111}
+  .line-h b{font-weight:800;border:2px solid currentColor;padding:0 7px;font-size:15px;line-height:1.3}
+  .row{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:16px 4px;border-bottom:1px solid var(--hair)}
+  dt{font-size:13px;font-weight:600;color:var(--ink2);padding-top:3px}
+  dd{margin:0;font-size:16px}
+  dl{margin:0}
+  @media (max-width:860px){
+    .lines{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .row{grid-template-columns:1fr;gap:4px}
+  }
+</style>

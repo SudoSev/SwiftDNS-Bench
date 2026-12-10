@@ -1,0 +1,28 @@
+---
+const items = [
+  ["Is it free?", "Yes. SwiftDNS Bench is free and open source. No account needed."],
+  ["Does it change my DNS settings?", "No. It names the winner and gives you a Copy IP button. You paste the address into System Settings yourself."],
+  ["What's the difference between Cached and Uncached?", "Cached tests repeat lookups the resolver already holds. Uncached tests fresh lookups that make the resolver go find the answer. Real-world is a mix, like normal browsing."],
+  ["Which Macs does it run on?", "Any Mac with macOS 14 Sonoma or later. The app is universal, so it runs natively on Apple silicon and Intel."],
+  ["Is DoH or DoT slower?", "Usually a little, because of the encrypted connection. The benchmark shows you by how much on your network."],
+];
+---
+
+<section class="sec" id="faq">
+  <div class="wrap"><div class="grid">
+    <h2>Questions.</h2>
+    <div class="body">
+      {items.map(([q, a]) => <details><summary>{q}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></summary><p>{a}</p></details>)}
+    </div>
+  </div></div>
+</section>
+
+<style>
+  details{border-bottom:1px solid var(--hair)}
+  details:first-child{border-top:2px solid var(--heavy)}
+  summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:60px;padding:12px 0;font-weight:600;font-size:18px}
+  summary::-webkit-details-marker{display:none}
+  summary svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+  details[open] summary .v{opacity:0}
+  details p{padding:0 0 22px;max-width:60ch;color:var(--ink)}
+</style>

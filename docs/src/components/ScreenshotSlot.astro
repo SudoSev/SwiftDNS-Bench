@@ -1,0 +1,29 @@
+---
+interface Props {
+  src?: string;
+  alt?: string;
+}
+const { src, alt = "" } = Astro.props;
+---
+
+<section class="shot-wrap" aria-label="App screenshot">
+  <div class="wrap">
+    <div class="shot">
+      <div class="shot-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>SwiftDNS Bench</span></div>
+      {src ? <img src={src} alt={alt} /> : <div class="shot-body">App screenshot coming soon</div>}
+    </div>
+  </div>
+</section>
+
+<style>
+  .shot{border:1px solid var(--hair);background:var(--zebra);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .shot-bar{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-bottom:1px solid var(--hair);background:var(--bg)}
+  .shot-bar i{width:11px;height:11px;border-radius:50%;border:1px solid var(--ink2);display:block}
+  .shot-bar span{flex:1;text-align:center;font-size:13px;font-weight:600;padding-right:49px}
+  .shot-body{aspect-ratio:16/9;display:grid;place-items:center;color:var(--ink2);font-weight:500;font-size:15px}
+  img{display:block;width:100%;height:auto}
+  .shot-wrap{padding:96px 0;border-top:1px solid var(--hair)}
+  @media (max-width:720px){
+    .shot-wrap{padding:64px 0}
+  }
+</style>
