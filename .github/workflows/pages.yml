@@ -1,9 +1,10 @@
 name: Deploy site
 
+# Manual only until the repo is public and Pages is on. At launch, add back:
+#   push:
+#     branches: [main]
+#     paths: ["docs/**"]
 on:
-  push:
-    branches: [main]
-    paths: ["docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - uses: withastro/action@v6
         with:
           path: ./docs
