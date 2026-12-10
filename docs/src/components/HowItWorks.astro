@@ -12,7 +12,7 @@ const steps = [
     <h2>How it works.</h2>
     <div class="body">
       <ol class="route">
-        {steps.map(([b, s]) => <li><b>{b}</b><span>{s}</span></li>)}
+        {steps.map(([b, s], i) => <li class:list={{ on: i === steps.length - 1 }}><b>{b}</b><span>{s}</span></li>)}
       </ol>
     </div>
   </div></div>
@@ -23,7 +23,8 @@ const steps = [
   .route::before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:var(--heavy)}
   .route li{position:relative;padding-top:44px;padding-right:20px}
   .route li::before{content:"";position:absolute;top:2px;left:0;width:20px;height:20px;border:2px solid var(--heavy);background:var(--bg);border-radius:50%}
-  .route li:last-child::before{background:var(--accent);border-color:var(--accent)}
+  .route li::before{transition:background-color .3s ease,border-color .3s ease}
+  .route li.on::before{background:var(--accent);border-color:var(--accent)}
   .route b{display:block;font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.15}
   .route span{display:block;margin-top:8px;font-size:15px;color:var(--ink2)}
   @media (max-width:720px){
@@ -33,3 +34,19 @@ const steps = [
     .route li::before{top:0}
   }
 </style>
+
+<script>
+  // Step the blue dot through the circles, left to right, on a loop. Runs only while visible.
+  const items = [...document.querySelectorAll<HTMLLIElement>(".route li")];
+  if (items.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let i = 0;
+    let timer: number | undefined;
+    const show = () => items.forEach((li, j) => li.classList.toggle("on", j === i));
+    const tick = () => { i = (i + 1) % items.length; show(); };
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      timer = undefined;
+      if (e.isIntersecting) { i = 0; show(); timer = window.setInterval(tick, 1200); }
+    }).observe(items[0].parentElement!);
+  }
+</script>

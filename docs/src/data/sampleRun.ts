@@ -1,18 +1,23 @@
-export const AXIS_MAX_MS = 50;
+// The app fills a bar at 3x the fastest score.
+export const BAR_SCALE_MS = 78.6;
 
 export const sampleRun = [
-  { name: "Cloudflare", address: "1.1.1.1", protocol: "UDP", lane: 4, ms: 11.8 },
-  { name: "Quad9", address: "9.9.9.9", protocol: "UDP", lane: 5, ms: 14.2 },
-  { name: "Google Public DNS", address: "8.8.8.8", protocol: "UDP", lane: 3, ms: 16.9 },
-  { name: "Control D", address: "76.76.2.0", protocol: "UDP", lane: 6, ms: 19.4 },
-  { name: "AdGuard DNS", address: "94.140.14.14", protocol: "UDP", lane: 2, ms: 24.7 },
-  { name: "Cloudflare DoH", address: "cloudflare-dns.com", protocol: "DoH", lane: 7, ms: 27.3 },
-  { name: "Current System DNS", address: "192.168.1.1", protocol: "UDP", lane: 1, ms: 38.6 },
-  { name: "OpenDNS Home", address: "208.67.222.222", protocol: "UDP", lane: 8, ms: 46.1 },
+  { name: "Google DoT", initials: "G", color: "#4285F4", address: "dns.google", protocol: "DoT", score: 26.2, median: 22.8, p95: 52.5, answered: 100 },
+  { name: "OpenDNS DoT", initials: "O", color: "#00A3E0", address: "dns.opendns.com", protocol: "DoT", score: 26.3, median: 20.8, p95: 55.1, answered: 100 },
+  { name: "Cloudflare DoT", initials: "C", color: "#F38020", address: "one.one.one.one", protocol: "DoT", score: 26.9, median: 23.2, p95: 53.9, answered: 100 },
+  { name: "AdGuard DoT", initials: "A", color: "#68BC71", address: "dns.adgu…d-dns.com", protocol: "DoT", score: 29.5, median: 22.9, p95: 56.1, answered: 100 },
+  { name: "Level3 / Lumen", initials: "L3", color: "#0072CE", address: "4.2.2.1", protocol: "UDP", score: 30.3, median: 27.1, p95: 50.0, answered: 100 },
+  { name: "AdGuard DoH", initials: "A", color: "#68BC71", address: "dns.adgu…d-dns.com", protocol: "DoH", score: 30.6, median: 25.8, p95: 59.9, answered: 100 },
+  { name: "OpenDNS DoH", initials: "O", color: "#00A3E0", address: "doh.opendns.com", protocol: "DoH", score: 30.8, median: 25.7, p95: 66.3, answered: 100 },
+  { name: "Google Secondary", initials: "G", color: "#4285F4", address: "8.8.4.4", protocol: "UDP", score: 30.9, median: 29.1, p95: 48.0, answered: 100 },
 ] as const satisfies readonly {
   name: string;
+  initials: string;
+  color: `#${string}`;
   address: string;
   protocol: "UDP" | "DoT" | "DoH";
-  lane: number;
-  ms: number;
+  score: number;
+  median: number;
+  p95: number;
+  answered: number;
 }[];

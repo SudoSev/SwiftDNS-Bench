@@ -1,0 +1,125 @@
+---
+import { BAR_SCALE_MS, sampleRun } from "../data/sampleRun";
+
+const winner = sampleRun[0];
+const label = `SwiftDNS Bench Benchmark results: ${winner.name} is fastest at ${winner.score} ms average, ahead of ${sampleRun[1].name} and ${sampleRun[2].name}.`;
+---
+
+<div class="hero-board">
+<div class="appwin" role="img" aria-label={label}>
+  <div class="tb" aria-hidden="true"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>SwiftDNS Bench</span></div>
+  <div class="win-card">
+    <div class="who">
+      <i class="av" style={`--c:${winner.color}`} aria-hidden="true">{winner.initials}</i>
+      <div>
+        <div class="nm1"><b>{winner.name}</b><span class="am">{winner.address}</span></div>
+        <div class="avg"><span class="fast">Fastest</span> {winner.score} ms average</div>
+      </div>
+    </div>
+    <button class="cp" type="button" data-host={winner.address}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy Hostname</span></button>
+  </div>
+  <div class="tabs" aria-hidden="true"><span class="on">Leaderboard</span><span>Charts</span><span>Websites</span><span>Compare</span></div>
+  <div class="lb lbc">
+    <div class="lr h"><span>Rank</span><span>Server</span><span>Type</span><span class="bc">Shorter is faster</span><span class="r">Score</span></div>
+    {sampleRun.slice(0, 5).map((r, i) => (
+      <div class="lr">
+        <span class="rk">{i + 1}</span>
+        <span class:list={["sv", { f: i === 0 }]}><i class="av" style={`--c:${r.color}`} aria-hidden="true">{r.initials}</i>{r.name}</span>
+        <span class={`ty ${r.protocol}`}>{r.protocol}</span>
+        <span class="bc"><i class="sb" style={`--w:${+((r.score / BAR_SCALE_MS) * 100).toFixed(1)}%;--c:${r.color};--i:${i}`}></i></span>
+        <span class="r sc">{r.score.toFixed(1)} ms</span>
+      </div>
+    ))}
+  </div>
+</div>
+<p class="app-note"><span>Sample run from the app. Your results will differ.</span></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>(".cp").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const label = b.querySelector("span")!;
+      const old = label.textContent;
+      try {
+        await navigator.clipboard.writeText(b.dataset.host ?? "");
+        label.textContent = "Copied";
+      } catch (e) {
+        label.textContent = "Press Cmd+C";
+      }
+      setTimeout(() => {
+        label.textContent = old;
+      }, 1500);
+    }),
+  );
+</script>
+
+<style>
+  .appwin{--w-bg:#FFFFFF;--w-bar:#F6F6F6;--w-card:#F2F2F5;--w-ink:#1D1D1F;--w-2:#6E6E73;--w-div:#E5E5EA;
+    --udp:#3D5577;--udp-bg:#E4EBF5;--dot:#3B6A4B;--dot-bg:#E3F0E7;--doh:#5D4A85;--doh-bg:#EDE7F6}
+  :global([data-theme="dark"]) .appwin{--w-bg:#1E1E1E;--w-bar:#2A2A2A;--w-card:#2C2C2E;--w-ink:#F5F5F7;--w-2:#98989D;--w-div:#38383A;
+    --udp:#A9BFDF;--udp-bg:#2A3444;--dot:#A6D1B4;--dot-bg:#273A30;--doh:#C6B4E3;--doh-bg:#342C44}
+  .appwin{background:var(--w-bg);color:var(--w-ink);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.3}
+  .am{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  .tb{position:relative;height:44px;display:flex;align-items:center;padding:0 16px;background:var(--w-bar);border-bottom:1px solid var(--w-div)}
+  .tb i{width:12px;height:12px;border-radius:50%;margin-right:8px;display:block}
+  .tb span{position:absolute;left:0;right:0;text-align:center;font-size:13px;font-weight:600;pointer-events:none}
+  .win-card{display:flex;align-items:center;justify-content:space-between;background:var(--w-card);border-radius:16px}
+  .who{display:flex;align-items:center}
+  .av{display:grid;place-items:center;flex:none;border-radius:50%;color:#fff;font-weight:700;font-style:normal;background:var(--c)}
+  .nm1{display:flex;align-items:center;line-height:1.15}
+  .nm1 b{font-weight:700}
+  .nm1 .am{font-weight:500}
+  .fast{font-size:13px;font-weight:700;color:#0B2E14;background:#30D158;padding:4px 12px;border-radius:999px;line-height:1.3}
+  .cp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1.5px solid var(--w-2);border-radius:12px;background:transparent;color:var(--w-ink);font:600 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;cursor:pointer;flex:none}
+  .cp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .cp:hover{background:var(--w-bar)}
+  .tabs{display:flex;border-bottom:1px solid var(--w-div);color:var(--w-2)}
+  .tabs span{padding-bottom:10px;margin-bottom:-1px;border-bottom:2px solid transparent}
+  .tabs .on{color:var(--w-ink);font-weight:600;border-color:var(--accent)}
+  .lr{display:grid;align-items:center;border-bottom:1px solid var(--w-div)}
+  .lr.h{font-weight:600;color:var(--w-2)}
+  .lr .r{text-align:right}
+  .lr .rk{color:var(--w-2)}
+  .sv{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+  .sv .av{width:28px;height:28px;font-size:12px}
+  .sv.f{font-weight:600}
+  .ty{justify-self:start;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;line-height:1.3}
+  .ty.UDP{color:var(--udp);background:var(--udp-bg)}
+  .ty.DoT{color:var(--dot);background:var(--dot-bg)}
+  .ty.DoH{color:var(--doh);background:var(--doh-bg)}
+  .sb{display:block;height:16px;width:var(--w);background:var(--c);border-radius:4px}
+  .sc{font-weight:600}
+  .app-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:14px;font-size:14px;color:var(--ink2)}
+
+  /* compact hero board */
+  .hero-board{min-width:0;max-width:640px}
+  .hero-board .win-card{padding:16px;margin:12px 16px 0;gap:12px}
+  .hero-board .who{gap:14px;min-width:0;flex:1}
+  .hero-board .who>div{min-width:0}
+  .hero-board .avg{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px}
+  .hero-board .who .av{width:48px;height:48px;font-size:22px}
+  .hero-board .nm1{flex-wrap:nowrap;gap:4px 10px;font-size:clamp(18px,1.7vw,22px);min-width:0}
+  .hero-board .nm1 .am{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .hero-board .nm1 b{white-space:nowrap}
+  .hero-board .cp{padding:0 14px;font-size:14px}
+  .hero-board .tabs{margin:14px 16px 0;gap:20px;font-size:14px}
+  .hero-board .lb{padding:0 16px 6px}
+  .lbc .lr{grid-template-columns:32px minmax(0,1.6fr) 52px minmax(60px,1fr) 70px;column-gap:10px;height:40px;font-size:14px;padding:0 8px}
+  .lbc .lr.h{height:32px;font-size:12px}
+
+  @media (max-width:720px){
+    .hero-board .win-card{margin:12px 12px 0;padding:16px;flex-direction:column;align-items:stretch}
+    .hero-board .nm1{flex-wrap:wrap;font-size:20px}
+    .hero-board .nm1 .am{flex-basis:100%;order:3}
+    .hero-board .cp{width:100%}
+    .hero-board .tabs{margin:12px 12px 0;gap:14px}
+    .hero-board .lb{padding:0 12px 6px}
+    .lbc .lr{grid-template-columns:24px minmax(0,1fr) 44px 64px;padding:0 2px;height:auto;min-height:40px}
+    .lbc .lr .bc{display:none}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .sb{animation:grow .7s ease-out backwards;animation-delay:calc(var(--i)*60ms)}
+    @keyframes grow{from{width:0}}
+  }
+</style>

@@ -1,14 +1,15 @@
 ---
 import { site } from "../data/site";
 import BrewLine from "./BrewLine.astro";
-import RaceBoard from "./RaceBoard.astro";
+import AppBoard from "./AppBoard.astro";
 ---
 
 <section class="hero">
   <div class="wrap">
+    <div class="hero-split">
     <div class="hero-copy">
-      <h1>The fastest connection for every lookup.</h1>
-      <p class="sub">SwiftDNS Bench times dozens of DNS servers from your own network and shows which one gets you to websites fastest.</p>
+      <h1>Find the fastest DNS for your internet connection.</h1>
+      <p class="sub">SwiftDNS Bench measures dozens of DNS servers from your own network and names the one that gets you to websites fastest.</p>
       <div class="cta">
         <a class="btn accent" href={site.downloadUrl}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
@@ -18,15 +19,23 @@ import RaceBoard from "./RaceBoard.astro";
       <BrewLine />
       <p class="meta">Free · Open source · macOS 14+</p>
     </div>
-    <RaceBoard />
+    <AppBoard />
+    </div>
   </div>
 </section>
 
 <style>
-  .hero{padding:72px 0 64px}
+  .hero{padding:56px 0 48px}
+  .hero-split{display:grid;gap:40px;align-items:center}
   .hero-copy{max-width:680px}
   h1{font-weight:800;font-size:clamp(44px,5.4vw,66px);line-height:1;letter-spacing:-.03em}
   .sub{margin-top:28px;font-size:19px;max-width:46ch}
+  @media (min-width:1100px){
+    .hero-split{grid-template-columns:45fr 55fr;gap:48px}
+    .hero-split h1{font-size:clamp(40px,4.4vw,58px)}
+    .hero-split .hero-copy{max-width:none}
+    .hero-split .sub{margin-top:22px}
+  }
   @media (max-width:720px){
     .hero{padding:44px 0 48px}
   }
