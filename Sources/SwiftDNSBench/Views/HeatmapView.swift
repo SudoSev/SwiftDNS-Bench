@@ -12,7 +12,8 @@ struct HeatmapView: View {
     let outlineLabel: String
     @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var colorScheme
-    @State private var width: CGFloat = 0
+    /// Server columns that fit. Kept instead of the width so a resize redraws only when a column comes or goes.
+    @State private var fit = 1
     @State private var page = 0
 
     private enum Layout {
@@ -25,8 +26,6 @@ struct HeatmapView: View {
 
     var body: some View {
         let scaleOfColour = HeatScale(values: servers.flatMap { server in domains.compactMap { value(server, $0) } })
-        let cell = (Layout.cellWidth + Layout.gap) * scale
-        let fit = max(1, Int((width - (Layout.nameColumn + Layout.gap) * scale) / cell))
         let pages = max(1, (servers.count + fit - 1) / fit)
         let current = min(page, pages - 1)
         let visible = Array(servers.dropFirst(current * fit).prefix(fit))
@@ -48,7 +47,10 @@ struct HeatmapView: View {
         .accessibilityLabel("Heatmap of answer times in milliseconds, websites by server")
         .padding(.horizontal, Layout.padding)
         .padding(.top, 8)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * Layout.padding } action: { width = $0 }
+        .onGeometryChange(for: Int.self) { [scale] proxy in
+            let width = proxy.size.width - 2 * Layout.padding - (Layout.nameColumn + Layout.gap) * scale
+            return max(1, Int(width / ((Layout.cellWidth + Layout.gap) * scale)))
+        } action: { fit = $0 }
     }
 
     private func pager(page: Int, pages: Int, fit: Int, total: Int) -> some View {
@@ -147,6 +149,7 @@ struct HeatmapView: View {
             }
             Spacer(minLength: 0)
         }
+        .drawingGroup() // one drawing per row instead of a native view per cell
         .padding(.vertical, Layout.gap / 2)
     }
 

@@ -125,7 +125,9 @@ struct ServerResult: Identifiable, Codable, Sendable {
     var score: Double {
         guard successes > 0 else { return .infinity }
         let rate = chargedFailureRate ?? failureRate
-        return (1 - rate) * stats.mean + rate * Double(timeoutMs)
+        // The mean alone: `stats` sorts every lookup, and views read the score many times per frame.
+        let mean = latencies.reduce(0, +) / Double(successes)
+        return (1 - rate) * mean + rate * Double(timeoutMs)
     }
 
     var shortAddress: String { proto == .doh ? (URL(string: address)?.host ?? address) : address }

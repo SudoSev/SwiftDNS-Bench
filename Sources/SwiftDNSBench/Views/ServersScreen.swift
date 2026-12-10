@@ -21,6 +21,7 @@ struct ServersScreen: View {
         let speeds = ServerSpeed.all(in: library.runs)
         let ranking = SpeedRanking(servers: library.servers, speeds: speeds)
         let visibleIDs = visible.map(\.id)
+        let columns = ServerColumns(library.servers, scale: scale)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 titleRow
@@ -36,7 +37,7 @@ struct ServersScreen: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    list(visible, visibleIDs: visibleIDs, speeds: speeds, ranking: ranking)
+                    list(visible, visibleIDs: visibleIDs, speeds: speeds, ranking: ranking, columns: columns)
                 }
             }
             .padding(.horizontal, 28)
@@ -100,24 +101,24 @@ struct ServersScreen: View {
             .onChange(of: newAddress) { addError = nil }
     }
 
-    private func header(_ visible: [DNSServer]) -> some View {
+    private func header(_ visible: [DNSServer], columns: ServerColumns) -> some View {
         // SwiftUI sets each source in turn: the first call switches every shown row in one save, the rest change nothing.
         let ids = Set(visible.map(\.id))
         let bindings = visible.map { server in
             Binding(get: { server.isEnabled }, set: { library.setEnabled(ids, to: $0) })
         }
-        return GridRow {
+        return HStack(spacing: ServerColumns.spacing) {
             Toggle(sources: bindings, isOn: \.self) { Text("All servers") }
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .accessibilityLabel("Switch all shown servers on or off")
             Text("Name").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Address")
-            Text("Protocol")
-            Text("Provider")
-            Text("Avg Speed")
-            Text("Answered")
-            Color.clear.frame(width: 1, height: 1) // an unsized cell would take Name's spare width
+            Text("Address").frame(width: columns.address, alignment: .leading)
+            Text("Protocol").frame(width: columns.proto, alignment: .leading)
+            Text("Provider").frame(width: columns.provider, alignment: .leading)
+            Text("Avg Speed").frame(width: columns.speed, alignment: .leading)
+            Text("Answered").frame(width: columns.answered, alignment: .leading)
+            Color.clear.frame(width: columns.trash, height: 1)
         }
         .appFont(.secondary)
         .fontWeight(.semibold)
@@ -125,15 +126,15 @@ struct ServersScreen: View {
         .frame(height: 36 * scale)
     }
 
-    private func list(_ visible: [DNSServer], visibleIDs: [UUID], speeds: [UUID: ServerSpeed], ranking: SpeedRanking) -> some View {
-        // A Grid sizes each column to its widest cell at any text size; only Name takes the rest.
-        return ScrollViewReader { proxy in
+    private func list(_ visible: [DNSServer], visibleIDs: [UUID], speeds: [UUID: ServerSpeed], ranking: SpeedRanking, columns: ServerColumns) -> some View {
+        // Lazy, so only the rows on screen get built and laid out; ServerColumns keeps them lined up.
+        ScrollViewReader { proxy in
             ScrollView {
-                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 0) {
-                    header(visible)
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    header(visible, columns: columns)
                     Divider()
                     ForEach(visible) { server in
-                        row(server, speed: speeds[server.id], ranking: ranking, visibleIDs: visibleIDs)
+                        row(server, speed: speeds[server.id], ranking: ranking, visibleIDs: visibleIDs, columns: columns)
                         Divider()
                     }
                 }
@@ -145,7 +146,7 @@ struct ServersScreen: View {
         }
     }
 
-    private func row(_ server: DNSServer, speed: ServerSpeed?, ranking: SpeedRanking, visibleIDs: [UUID]) -> some View {
+    private func row(_ server: DNSServer, speed: ServerSpeed?, ranking: SpeedRanking, visibleIDs: [UUID], columns: ServerColumns) -> some View {
         let isEnabled = Binding(
             get: { server.isEnabled },
             set: { newValue in
@@ -157,7 +158,7 @@ struct ServersScreen: View {
                 anchor = server.id
             }
         )
-        return GridRow {
+        return HStack(spacing: ServerColumns.spacing) {
             Toggle(isOn: isEnabled) { Text(server.name) }
                 .toggleStyle(.checkbox)
                 .labelsHidden()
@@ -166,17 +167,15 @@ struct ServersScreen: View {
                 Avatar(name: server.avatarName, colorHex: server.colorHex, size: 28)
                 Text(server.name).lineLimit(1).truncationMode(.tail)
             }
-            .id(server.id)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // DoH shows its host, as the results do; the full URL is in the tooltip.
-            Text(server.proto == .doh ? URL(string: server.address)?.host ?? server.displayAddress : server.displayAddress)
+            Text(ServerColumns.address(server))
                 .appFont(.mono)
                 .help(server.displayAddress)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: 240 * scale, alignment: .leading)
-            ProtocolBadge(proto: server.proto)
-            Text(server.isSystem ? "System" : server.isCustom ? "Custom" : server.provider).lineLimit(1)
+                .frame(width: columns.address, alignment: .leading)
+            ProtocolBadge(proto: server.proto).frame(width: columns.proto, alignment: .leading)
+            Text(ServerColumns.provider(server)).lineLimit(1).frame(width: columns.provider, alignment: .leading)
             HStack(spacing: 10) {
                 if let speed {
                     // A fixed slot for the number keeps the bars lined up.
@@ -199,22 +198,30 @@ struct ServersScreen: View {
                 }
             }
             .fixedSize()
-            if let speed {
-                Text(Format.answered(speed.answered))
-                    .monospacedDigit()
-                    .foregroundStyle(speed.answered < 0.9 ? Color.red : Color.primary)
-            } else {
-                Text("\u{2013}").foregroundStyle(.secondary)
+            .frame(width: columns.speed, alignment: .leading)
+            Group {
+                if let speed {
+                    Text(Format.answered(speed.answered))
+                        .monospacedDigit()
+                        .foregroundStyle(speed.answered < 0.9 ? Color.red : Color.primary)
+                } else {
+                    Text("\u{2013}").foregroundStyle(.secondary)
+                }
             }
-            if server.isCustom {
-                Button { library.removeServer(server.id) } label: { Image(systemName: "trash") }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(server.address)")
-            } else {
-                Color.clear.frame(width: 1, height: 1) // an unsized cell would take Name's spare width
+            .frame(width: columns.answered, alignment: .leading)
+            Group {
+                if server.isCustom {
+                    Button { library.removeServer(server.id) } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove \(server.address)")
+                } else {
+                    Color.clear.frame(height: 1)
+                }
             }
+            .frame(width: columns.trash)
         }
         .frame(minHeight: 44 * scale)
+        .id(server.id)
     }
 
     private var footer: some View {
@@ -239,6 +246,40 @@ struct ServersScreen: View {
             query = ""
             scrollTarget = server.id
         }
+    }
+}
+
+/// Column widths: each column's widest text across every server, in the fonts the rows use. A Grid would measure the
+/// same, but it builds every row; this lets the list stay lazy and keeps columns still when a filter changes.
+struct ServerColumns {
+    static let spacing: CGFloat = 14
+    let address: CGFloat, proto: CGFloat, provider: CGFloat, speed: CGFloat, answered: CGFloat, trash: CGFloat
+
+    init(_ servers: [DNSServer], scale: CGFloat) {
+        func widest(_ texts: [String], _ font: NSFont) -> CGFloat {
+            texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width.rounded(.up) }.max() ?? 0
+        }
+        let header = NSFont.systemFont(ofSize: AppFont.secondary.baseSize * scale, weight: .semibold)
+        let body = NSFont.systemFont(ofSize: AppFont.body.baseSize * scale)
+        let mono = NSFont.monospacedSystemFont(ofSize: AppFont.mono.baseSize * scale, weight: .regular)
+        func column(_ title: String, _ content: CGFloat) -> CGFloat { max(widest([title], header), content) }
+        address = column("Address", min(240 * scale, widest(servers.map(Self.address), mono)))
+        // The badge pads its text by 10 on each side.
+        proto = column("Protocol", widest(DNSProtocol.allCases.map(\.shortTitle), header) + 20)
+        provider = column("Provider", widest(servers.map(Self.provider), body))
+        // Number slot, bar and icon slot with their gaps; "Not tested" is narrower.
+        speed = column("Avg Speed", 72 * scale + 10 + 56 + 10 + 20)
+        answered = column("Answered", widest(["100%"], body))
+        trash = servers.contains(where: \.isCustom) ? 20 * scale : 1
+    }
+
+    /// DoH shows its host, as the results do; the full URL is in the tooltip.
+    static func address(_ server: DNSServer) -> String {
+        server.proto == .doh ? URL(string: server.address)?.host ?? server.displayAddress : server.displayAddress
+    }
+
+    static func provider(_ server: DNSServer) -> String {
+        server.isSystem ? "System" : server.isCustom ? "Custom" : server.provider
     }
 }
 
