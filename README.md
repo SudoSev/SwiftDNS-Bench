@@ -65,6 +65,3 @@ lists, and results stay on your Mac in `~/Library/Application Support/SwiftDNS B
 ## License
 
 SwiftDNS Bench is released under the GNU General Public License v3.0. See [LICENSE](LICENSE).
-
-It includes code adapted from [DNS Pulse](https://github.com/zivkogodzirov/DNSPulse) by zivkogodzirov, used under
-the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
