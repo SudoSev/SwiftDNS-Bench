@@ -1,10 +1,9 @@
 name: Deploy site
 
-# Manual only until the repo is public and Pages is on. At launch, add back:
-#   push:
-#     branches: [main]
-#     paths: ["docs/**"]
 on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
   workflow_dispatch:
 
 permissions:
