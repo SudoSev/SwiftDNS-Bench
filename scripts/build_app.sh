@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 APP_NAME="SwiftDNS Bench"
 EXECUTABLE="SwiftDNSBench"
 BUNDLE_ID="app.swiftdnsbench.SwiftDNSBench"
-VERSION="1.0.3"
+VERSION="1.0.4"
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 
 # Universal (Apple silicon and Intel) by default. ARCHS=arm64 scripts/build_app.sh builds for Apple silicon only, faster.
