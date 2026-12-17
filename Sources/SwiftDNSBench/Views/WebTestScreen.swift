@@ -82,7 +82,7 @@ private struct RunningView: View {
         let leader = ranked.first.flatMap { report?.summaries[$0.id] == nil ? nil : $0 }
         VStack(alignment: .leading, spacing: 0) {
             Hero(
-                leader: leader, fallbackTitle: "Looking up websites", avatarSize: 64,
+                leader: leader, fallbackTitle: engine.phase == .warmingUp ? "Warming up connections" : "Looking up websites", avatarSize: 64,
                 pill: leader == nil ? nil : ("Nearest so far", Color(hex: "#FF9F0A"), Color(hex: "#2B1A00")),
                 line: leader.map { WinnerText.webLine(report?.summaries[$0.id], soFar: true) } ?? "Waiting for the first connections"
             ) {

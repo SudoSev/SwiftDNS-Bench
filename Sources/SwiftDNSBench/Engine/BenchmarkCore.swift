@@ -30,6 +30,8 @@ struct BenchmarkConfig: Sendable {
     var recordType: DNSRecordType
     var mode: TestMode
     var shuffle: Bool
+    /// Set by the engine for the Website Response Test, the only test that reads the answers' addresses.
+    var keepsAddresses = false
 
     init(rounds: Int, timeout: TimeInterval, parallelism: Int, delayMs: Int, recordType: DNSRecordType, mode: TestMode, shuffle: Bool) {
         self.rounds = max(1, rounds)
@@ -80,7 +82,7 @@ enum BenchmarkCore {
     /// Answers to real website names carry the addresses the Website Response Test connects to. Uncached mode's made-up
     /// names don't point anywhere real.
     static func keepsAddresses(_ config: BenchmarkConfig) -> Bool {
-        config.mode != .uncached && config.recordType.carriesAddresses
+        config.keepsAddresses && config.mode != .uncached && config.recordType.carriesAddresses
     }
 
     /// Waits for the job's turn when the test spaces websites out (see `LookupPacer`), then looks it up.
@@ -122,20 +124,23 @@ enum BenchmarkCore {
         // Priming websites in cached mode is spaced out like the test, so a dropped burst doesn't leave some unprimed.
         // The other warm-up has to go at once: it opens as many connections to each encrypted server as the test uses.
         let pacer = config.mode == .cached ? LookupPacer(delayMs: config.delayMs) : nil
-        var index = 0
-        while index < names.count, !Task.isCancelled {
-            let chunk = names[index..<min(index + config.parallelism, names.count)]
-            index += chunk.count
-            await withTaskGroup(of: Void.self) { group in
-                for name in chunk {
+        // A sliding window, so one slow server holds up only its own website, not a whole batch.
+        await withTaskGroup(of: Void.self) { group in
+            var pending = names.makeIterator()
+            func addNext() -> Bool {
+                guard let name = pending.next() else { return false }
+                group.addTask {
                     await pacer?.waitTurn()
-                    for target in targets {
-                        group.addTask {
-                            _ = await DNSProber.probe(target, name: name, type: config.recordType, timeout: config.timeout)
+                    await withTaskGroup(of: Void.self) { probes in
+                        for target in targets {
+                            probes.addTask { _ = await DNSProber.probe(target, name: name, type: config.recordType, timeout: config.timeout) }
                         }
                     }
                 }
+                return true
             }
+            for _ in 0..<config.parallelism where !addNext() { break }
+            for await _ in group where !Task.isCancelled { _ = addNext() }
         }
     }
 }

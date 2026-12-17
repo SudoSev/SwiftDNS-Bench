@@ -43,6 +43,7 @@ final class DNSBenchmarkEngine {
             config.rounds = 1
             config.mode = .realWorld
             config.recordType = .a
+            config.keepsAddresses = true
         }
         phase = .warmingUp
         startedAt = Date()

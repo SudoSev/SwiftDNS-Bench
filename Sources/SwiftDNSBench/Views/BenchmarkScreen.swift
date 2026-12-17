@@ -211,7 +211,7 @@ private struct RunningView: View {
         let slowest = ScoreBar.fullWidthScore(ranked)
         VStack(alignment: .leading, spacing: 0) {
             Hero(
-                leader: leader, fallbackTitle: "Connecting to servers", avatarSize: 64,
+                leader: leader, fallbackTitle: engine.phase == .warmingUp ? "Warming up connections" : "Connecting to servers", avatarSize: 64,
                 pill: leader == nil ? nil : ("Leading so far", Color(hex: "#FF9F0A"), Color(hex: "#2B1A00")),
                 line: leaderLine(leader, ranked: ranked)
             ) {

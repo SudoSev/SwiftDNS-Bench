@@ -91,7 +91,7 @@ extension TextSize {
     /// SwiftUI's ⌘+ menu shortcut fires for neither ⌘= nor ⌘⇧= on a US keyboard, so catch both keys here.
     @MainActor static func handleBiggerTextKeys() {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.shift, .numericPad])
+            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.shift, .numericPad, .capsLock])
             guard modifiers == .command, ["=", "+"].contains(event.charactersIgnoringModifiers) else { return event }
             let current = TextSize(rawValue: UserDefaults.standard.object(forKey: "textSize") as? Int ?? -1) ?? .standard
             UserDefaults.standard.set(current.bigger.rawValue, forKey: "textSize")

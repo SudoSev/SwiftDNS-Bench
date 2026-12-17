@@ -44,7 +44,7 @@ You only need to do this once.
   Mac's current DNS server and any server you add by IP address.
 - Each server shows its average speed across your saved tests. The home screen shows the best server so far and
   your last five runs.
-- 100 popular websites to test with. Add your own, or paste a whole list.
+- 82 popular websites to test with. Add your own, or paste a whole list.
 
 ### Comfort
 - Five text sizes, light and dark appearance, and VoiceOver labels throughout.

@@ -14,7 +14,7 @@ struct LibraryStoreTests {
         try withFolder { folder in
             let store = LibraryStore(folder: folder)
             #expect(store.servers.count == 61)
-            #expect(store.websites.count == 100)
+            #expect(store.websites.count == 82)
         }
     }
 

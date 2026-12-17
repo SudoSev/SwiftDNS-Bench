@@ -17,8 +17,8 @@ struct CatalogTests {
 
     @Test func websitesAreUnique() {
         let sites = DefaultCatalog.websites
-        #expect(sites.count == 100)
-        #expect(Set(sites.map(\.domain)).count == 100)
+        #expect(sites.count == 82)
+        #expect(Set(sites.map(\.domain)).count == 82)
     }
 }
 

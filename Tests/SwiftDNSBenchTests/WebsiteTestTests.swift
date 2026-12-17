@@ -84,9 +84,9 @@ struct WebsiteTestTests {
         store.setWebsitesEnabled([added.id], to: false)
         #expect(store.websites.last?.isEnabled == false)
         store.removeWebsite(store.websites[0].id)
-        #expect(store.websites.count == 100)
+        #expect(store.websites.count == 82)
         store.restoreDefaultWebsites()
-        #expect(store.websites.count == 100)
+        #expect(store.websites.count == 82)
         #expect(!store.websites.contains { $0.id == added.id })
     }
 
